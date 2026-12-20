@@ -19,6 +19,7 @@
     players: new Map(), // pid -> {pid,name,team,avatar,online}
     hex: null, quiz: null, picker: null, round: 1
   };
+  S.set.cats = (S.set.cats || []).filter(c => CATS.includes(c));
   S.teams.forEach(t => { t.score = 0; t.wins = t.wins || 0; });
 
   const views = ['setup', 'lobby', 'letters', 'quiz', 'end'];
