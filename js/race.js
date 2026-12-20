@@ -1,13 +1,13 @@
 /* ألفا جيمنج — سلّم وثعبان الأسئلة (جهاز واحد، 2–6 فرق) */
 (() => {
-  const { $, $$, esc, shuffle, pick, toast, Sfx, confetti, bgShapes, TEAM_EMOJIS, QPicker, DIFFS, CATS } = AG;
+  const { $, $$, esc, shuffle, pick, toast, Sfx, confetti, bgShapes, TEAM_EMOJIS, QPicker, DIFFS, CATS, TYPES } = AG;
   bgShapes(['🎲', '🪜', '🐍', '★', '؟', '🎁', '⬢', '🛡️', '✦', '🎲', '🐍', '؟']);
 
   const LADDERS = { 4: 24, 13: 46, 34: 64, 58: 79, 75: 93 };
   const SNAKES = { 27: 9, 49: 31, 68: 52, 88: 67, 97: 81 };
   const SPECIALS = { 18: 'shield', 33: 'gift', 44: 'double', 55: 'trap', 72: 'gift', 83: 'shield' };
   const SP_ICON = { gift: '🎁', shield: '🛡️', double: '✖️2', trap: '🕳️' };
-  const PTS = { e: 10, m: 15, h: 25 };
+  const PTS = { e: 10, m: 15, h: 25, x: 35 };
   const FACES = ['⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
   const PRESETS = [
     { name: 'الصقور', emoji: '🦅', color: '#ff4d6d' }, { name: 'الأمواج', emoji: '🌊', color: '#3a86ff' },
@@ -19,7 +19,7 @@
 
   /* ---------- الإعداد ---------- */
   const saved = JSON.parse(localStorage.getItem('ag_race_setup') || 'null') || {};
-  const cfg = Object.assign({ count: 2, mode: 'mcq', time: 30, diff: 'all', finish: 'exact', penalty: 'none', specials: true, cat: 'all' }, saved);
+  const cfg = Object.assign({ count: 2, mode: 'mcq', time: 30, diff: 'all', finish: 'exact', penalty: 'none', specials: true, cat: 'all', qtype: 'mix' }, saved);
   if (cfg.cat !== 'all' && !CATS.includes(cfg.cat)) cfg.cat = 'all';
   const teamsCfg = PRESETS.map((p, i) => Object.assign({}, p, (saved.teams || [])[i] || {}));
 
@@ -47,9 +47,10 @@
   $('#tlist').addEventListener('input', e => { if (e.target.dataset.act === 'name') teamsCfg[e.target.closest('.trow').dataset.i].name = e.target.value; });
 
   chips($('#cntChips'), [2, 3, 4, 5, 6].map(n => [n, n + ' فرق']), 'count', renderTeamsCfg);
-  chips($('#modeChips'), [['mcq', '🔘 اختيار من متعدد'], ['open', '🎤 شفهي (المقدّم يحكم)']], 'mode');
+  chips($('#typeChips'), [['mix', '🌈 منوّع'], ['open', '❓ سؤال وجواب'], ['tf', '✅ صح أو خطأ'], ['guess', '🔢 خمّن الرقم'], ['riddle', '🧩 ألغاز'], ['fill', '✍️ أكمل']], 'qtype');
+  chips($('#modeChips'), [['mcq', '🔘 أزرار خيارات'], ['open', '🎤 شفهي (المقدّم يحكم)']], 'mode');
   chips($('#timeChips'), [[0, '∞ بدون مؤقت'], [20, '20 ث'], [30, '30 ث'], [60, '60 ث']], 'time');
-  chips($('#diffChips'), [['all', 'منوّع'], ['e', 'سهل'], ['m', 'متوسط'], ['h', 'صعب']], 'diff');
+  chips($('#diffChips'), [['all', 'منوّع'], ['e', 'سهل'], ['m', 'متوسط'], ['h', 'صعب'], ['x', 'خارق 🔥']], 'diff');
   chips($('#catChips'), [['all', '🌈 الكل'], ...CATS.map(c => [c, c])], 'cat');
   chips($('#finChips'), [['exact', '🎯 العدد الدقيق'], ['bounce', '↩️ ارتداد الزائد']], 'finish');
   chips($('#penChips'), [['none', '😌 بدون عقوبة'], ['back', '⬇️ رجوع 3 خانات']], 'penalty');
@@ -68,7 +69,8 @@
     boot(); Sfx.start();
   }
   function boot() {
-    picker = QPicker({ diff: G.cfg.diff, cats: G.cfg.cat && G.cfg.cat !== 'all' ? [G.cfg.cat] : [] });
+    const qt = G.cfg.qtype || 'mix';
+    picker = QPicker({ types: qt === 'mix' ? Object.keys(TYPES) : [qt], diff: G.cfg.diff, cats: G.cfg.cat && G.cfg.cat !== 'all' ? [G.cfg.cat] : [] });
     $('#v-setup').classList.add('hidden'); $('#v-win').classList.add('hidden'); $('#v-game').classList.remove('hidden');
     $('#restartBtn').classList.remove('hidden');
     buildBoard(); render(); save();
@@ -191,11 +193,11 @@
       <div class="qhead">
         <span class="pill" style="background:${t.color}">${t.emoji} ${esc(t.name)}</span>
         ${G.cfg.time && !done ? `<div class="ring" id="ring"><span></span></div>` : ''}
-        <span class="pill">${esc(q.c)} • ${DIFFS[q.d] || ''} • +${PTS[q.d] || 10}</span>
+        <span class="pill">${TYPES[q.t] && q.t !== 'open' ? TYPES[q.t] + ' • ' : ''}${esc(q.c)} • ${DIFFS[q.d] || ''} • +${PTS[q.d] || 10}</span>
       </div>
       <div class="qtext">${esc(q.q)}</div>
-      <div class="qhint">الإجابة تبدأ بحرف <b>${esc(q.l)}</b></div>
-      ${m ? `<div class="opts">${m.options.map((o, i) => {
+      ${q.l && q.t !== 'tf' ? `<div class="qhint">الإجابة تبدأ بحرف <b>${esc(q.l)}</b></div>` : `<div class="qhint">${TYPES[q.t] || ''}</div>`}
+      ${m ? `<div class="opts ${m.options.length === 2 ? 'two' : ''}">${m.options.map((o, i) => {
         let cls = ''; if (done) cls = i === m.correct ? 'right' : i === picked ? 'wrong' : 'dim';
         return `<button class="opt ${cls}" data-i="${i}" ${done ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>` : ''}
       ${(!m && shown) ? `<div class="answer pop">✅ ${esc(q.a)}</div>` : ''}
@@ -343,7 +345,7 @@
     if (!G || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if (G.phase === 'question' && G.q) {
       if (G.q.done && (e.code === 'Space' || e.key === 'Enter')) { e.preventDefault(); return afterQuestion(); }
-      if (G.q.m && /^[1-4]$/.test(e.key)) return pickOpt(+e.key - 1);
+      if (G.q.m && /^[1-4]$/.test(e.key) && +e.key <= G.q.m.options.length) return pickOpt(+e.key - 1);
       if (!G.q.m && e.code === 'Space') { e.preventDefault(); return reveal(); }
       return;
     }
