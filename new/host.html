@@ -1,0 +1,242 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#1a0b3d">
+<title>ألفا جيمنج — شاشة المضيف</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  body { min-height: 100vh; }
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 18px 22px 30px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 18px; }
+  .top-tools { display: flex; align-items: center; gap: 10px; }
+  .icon-btn { background: var(--card-2); border: 0; color: #fff; width: 46px; height: 46px; border-radius: 14px; font-size: 22px; cursor: pointer; }
+  .room-tag { display: flex; align-items: center; gap: 10px; background: var(--card-2); border-radius: 16px; padding: 6px 8px 6px 16px; cursor: pointer; }
+  .room-tag b { font-size: 26px; letter-spacing: 4px; direction: ltr; }
+  .room-tag .mini-qr { width: 46px; background: #fff; border-radius: 8px; padding: 2px; }
+  .net-badge { font-size: 13px; }
+
+  /* ---------- الإعداد ---------- */
+  .setup { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; }
+  @media (max-width: 960px) { .setup { grid-template-columns: 1fr; } }
+  .sec-title { font-size: 20px; font-weight: 900; margin: 0 0 12px; display: flex; align-items: center; gap: 8px; }
+  .game-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 22px; }
+  .gp { border: 3px solid transparent; border-radius: 20px; padding: 18px; cursor: pointer; background: var(--card); text-align: right; color: #fff; transition: all .15s; }
+  .gp .e { font-size: 42px; }
+  .gp h4 { margin: 4px 0; font-size: 22px; }
+  .gp p { margin: 0; color: var(--ink-2); font-size: 14px; line-height: 1.6; }
+  .gp.on { border-color: var(--yellow); background: rgba(255, 210, 63, .12); transform: translateY(-3px); }
+  .teams-edit { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+  .team-edit { border-radius: 18px; padding: 14px; background: rgba(0, 0, 0, .2); background: color-mix(in srgb, var(--tc) 22%, transparent); border: 2px solid var(--tc); }
+  .team-edit .row { display: flex; gap: 8px; align-items: center; }
+  .team-edit .emoji { font-size: 30px; width: 54px; height: 54px; border-radius: 14px; border: 0; background: rgba(0, 0, 0, .25); cursor: pointer; }
+  .team-edit .input { font-size: 18px; padding: 10px 12px; }
+  .swatches { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  .sw { width: 24px; height: 24px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+  .sw.on { border-color: #fff; transform: scale(1.15); }
+  .opt-row { margin-bottom: 16px; }
+  .opt-row > label { display: block; font-weight: 700; color: var(--ink-2); margin-bottom: 8px; }
+
+  /* ---------- الانتظار ---------- */
+  .lobby { display: grid; grid-template-columns: minmax(320px, 420px) 1fr; gap: 24px; align-items: start; }
+  @media (max-width: 960px) { .lobby { grid-template-columns: 1fr; } }
+  .join-card { text-align: center; }
+  .join-card .qr { background: #fff; border-radius: 22px; padding: 12px; width: min(330px, 80vw); margin: 6px auto 14px; animation: glow 2.4s infinite; }
+  .join-card .code { font-size: 72px; font-weight: 900; letter-spacing: 14px; line-height: 1; direction: ltr; color: var(--yellow); text-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+  .join-card .url { direction: ltr; font-weight: 700; color: var(--cyan); word-break: break-all; font-size: 15px; margin-top: 8px; }
+  .lobby-teams { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .lt { border-radius: 22px; padding: 16px; min-height: 260px; background: rgba(0, 0, 0, .2); background: color-mix(in srgb, var(--tc) 18%, rgba(0, 0, 0, .15)); border: 3px solid var(--tc); }
+  .lt-head { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 900; margin-bottom: 12px; }
+  .lt-head .cnt { margin-inline-start: auto; background: var(--tc); border-radius: 999px; padding: 2px 12px; font-size: 18px; }
+  .pl { display: flex; align-items: center; gap: 10px; background: rgba(0, 0, 0, .25); border-radius: 14px; padding: 8px 12px; margin-bottom: 8px; font-weight: 700; font-size: 18px; }
+  .pl .av { font-size: 26px; }
+  .pl.off { opacity: .4; }
+  .pl .x { margin-inline-start: auto; background: none; border: 0; color: #fff; opacity: .5; cursor: pointer; font-size: 16px; }
+  .pl .x:hover { opacity: 1; }
+  .empty { color: var(--ink-3); text-align: center; padding: 30px 0; font-size: 15px; }
+  .lobby-actions { display: flex; gap: 12px; justify-content: center; margin-top: 22px; flex-wrap: wrap; }
+
+  /* ---------- شريط النقاط ---------- */
+  .scorebar { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-bottom: 16px; }
+  .sc { display: flex; align-items: center; gap: 10px; padding: 8px 18px; border-radius: 18px; background: var(--tc); font-weight: 900; font-size: 20px; box-shadow: 0 5px 0 rgba(0, 0, 0, .3); min-width: 170px; transition: transform .2s; }
+  .sc .pts { margin-inline-start: auto; background: rgba(0, 0, 0, .25); border-radius: 12px; padding: 0 12px; font-size: 24px; }
+  .sc.lead { transform: scale(1.06); }
+  .sc.bump { animation: pop .5s; }
+  .sc.locked { opacity: .35; filter: grayscale(.6); }
+
+  /* ---------- تحدي الحروف ---------- */
+  .letters { display: grid; grid-template-columns: 1fr minmax(340px, 440px); gap: 22px; align-items: start; }
+  @media (max-width: 1050px) { .letters { grid-template-columns: 1fr; } }
+  .board-wrap { display: grid; place-items: center; min-height: 60vh; }
+  .board-frame { position: relative; padding: 26px; border-radius: 26px; background: rgba(0, 0, 0, .18); }
+  .edge { position: absolute; border-radius: 8px; }
+  .edge.l, .edge.r { top: 20px; bottom: 20px; width: 10px; }
+  .edge.l { left: 4px; } .edge.r { right: 4px; }
+  .edge.t, .edge.b { left: 20px; right: 20px; height: 10px; }
+  .edge.t { top: 4px; } .edge.b { bottom: 4px; }
+  .rule-hint { text-align: center; color: var(--ink-2); margin-top: 12px; font-weight: 700; }
+  .qpanel { position: sticky; top: 14px; }
+  .qpanel .letter-big { width: 80px; height: 70px; margin: 0 auto 8px; display: grid; place-items: center; font-size: 46px; font-weight: 900; color: #1a0b3d; background: var(--yellow); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  .qtext { font-size: 23px; font-weight: 900; text-align: center; line-height: 1.6; margin: 6px 0 12px; }
+  .qmeta { display: flex; gap: 6px; justify-content: center; margin-bottom: 12px; }
+  .answer { text-align: center; font-size: 24px; font-weight: 900; color: var(--lime); background: rgba(0, 0, 0, .25); border-radius: 14px; padding: 10px; margin-bottom: 12px; }
+  .buzz-box { text-align: center; border-radius: 20px; padding: 16px; margin-bottom: 12px; background: rgba(0, 0, 0, .25); }
+  .buzz-box.hit { background: var(--tc); animation: pop .4s; }
+  .buzz-box .who { font-size: 30px; font-weight: 900; }
+  .buzz-box .tm { font-size: 46px; font-weight: 900; }
+  .waiting-buzz { font-size: 20px; font-weight: 700; animation: pulse 1.2s infinite; }
+  .ctrl { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px; }
+  .award { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
+  .award .btn { --tc: #fff; }
+  .idle-hint { text-align: center; padding: 30px 10px; }
+  .idle-hint .e { font-size: 64px; }
+
+  /* ---------- سباق الأسئلة ---------- */
+  .quiz { max-width: 1200px; margin: 0 auto; }
+  .q-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .q-timer { width: 110px; height: 110px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; font-weight: 900; background: conic-gradient(var(--yellow) var(--p, 100%), rgba(255, 255, 255, .12) 0); position: relative; }
+  .q-timer::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: var(--bg2); }
+  .q-timer span { position: relative; }
+  .q-card { text-align: center; padding: 34px 26px; }
+  .q-card .qtext { font-size: clamp(28px, 3.4vw, 46px); }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
+  .opt { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 22px 22px; border-radius: 20px; font-size: clamp(22px, 2.4vw, 32px); font-weight: 900; box-shadow: 0 7px 0 rgba(0, 0, 0, .3); transition: opacity .3s, transform .3s; }
+  .opt .shape { font-size: 34px; width: 50px; text-align: center; }
+  .opt .bar { position: absolute; inset: 0 auto 0 0; background: rgba(0, 0, 0, .22); width: 0; transition: width .8s; }
+  .opt .num { margin-inline-start: auto; position: relative; font-size: 26px; }
+  .opt > * { position: relative; }
+  .opt.dim { opacity: .3; transform: scale(.97); }
+  .opt.right { outline: 6px solid #fff; transform: scale(1.03); }
+  .o0 { background: #ff4d6d; } .o1 { background: #3a86ff; } .o2 { background: #ffbe0b; color: #1a0b3d; } .o3 { background: #2ec27e; }
+  .answered { text-align: center; margin-top: 18px; font-size: 20px; font-weight: 700; color: var(--ink-2); }
+  .gains { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 22px; }
+  .gain { padding: 10px 18px; border-radius: 16px; background: var(--tc); font-weight: 900; font-size: 20px; animation: pop .5s both; }
+  .q-actions { display: flex; justify-content: center; gap: 12px; margin-top: 22px; }
+
+  /* ---------- النهاية ---------- */
+  .end { text-align: center; padding-top: 10px; }
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 16px; margin: 30px 0; }
+  .pod { width: 200px; border-radius: 22px 22px 8px 8px; background: var(--tc); padding: 16px 10px; font-weight: 900; box-shadow: 0 8px 0 rgba(0, 0, 0, .3); animation: pop .6s both; }
+  .pod .e { font-size: 54px; }
+  .pod .n { font-size: 24px; }
+  .pod .p { font-size: 34px; }
+  .pod .rank { font-size: 40px; }
+  .winner-title { font-size: clamp(40px, 6vw, 80px); font-weight: 900; margin: 0; }
+
+  /* نافذة QR الكبيرة */
+  .modal { position: fixed; inset: 0; background: rgba(10, 4, 30, .85); z-index: 50; display: grid; place-items: center; backdrop-filter: blur(6px); }
+  .modal .card { text-align: center; min-width: 340px; animation: pop .35s; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="./"><span class="logo-mark">α</span><span class="logo-text">ألفا جيمنج<small>ALPHA GAMING</small></span></a>
+    <div class="top-tools">
+      <span class="pill net-badge" id="netBadge">⏳ جاري الاتصال…</span>
+      <div class="room-tag hidden" id="roomTag" title="عرض كود الانضمام"><b id="roomCodeSm"></b><div class="mini-qr" id="miniQr"></div></div>
+      <button class="icon-btn" id="muteBtn" title="الصوت">🔊</button>
+      <button class="icon-btn hidden" id="menuBtn" title="القائمة">☰</button>
+    </div>
+  </div>
+
+  <!-- 1) الإعداد -->
+  <section id="v-setup">
+    <div class="setup">
+      <div class="card">
+        <h3 class="sec-title">🎮 اختر اللعبة</h3>
+        <div class="game-pick">
+          <button class="gp" data-game="letters"><div class="e">🔤</div><h4>تحدي الحروف</h4><p>بازر + لوحة سداسية. اكسب الخلايا وصِل طرفي اللوحة.</p></button>
+          <button class="gp" data-game="quiz"><div class="e">⚡</div><h4>سباق الأسئلة</h4><p>خيارات على الجوالات، نقاط للسرعة والصح.</p></button>
+        </div>
+        <h3 class="sec-title">👥 الفرق <span class="chips" id="teamCount" style="margin-inline-start:auto"></span></h3>
+        <div class="teams-edit" id="teamsEdit"></div>
+      </div>
+      <div class="card">
+        <h3 class="sec-title">⚙️ الإعدادات</h3>
+        <div id="optsLetters">
+          <div class="opt-row"><label>حجم اللوحة</label><div class="chips" data-opt="size"></div></div>
+          <div class="opt-row"><label>وقت الإجابة بعد البازر</label><div class="chips" data-opt="ansTime"></div></div>
+        </div>
+        <div id="optsQuiz">
+          <div class="opt-row"><label>عدد الأسئلة</label><div class="chips" data-opt="count"></div></div>
+          <div class="opt-row"><label>وقت كل سؤال</label><div class="chips" data-opt="qTime"></div></div>
+        </div>
+        <div class="opt-row"><label>الصعوبة</label><div class="chips" data-opt="diff"></div></div>
+        <div class="opt-row"><label>التصنيفات <span class="muted">(بدون اختيار = الكل)</span></label><div class="chips" id="catChips"></div></div>
+        <button class="btn big block" id="createBtn">🚀 إنشاء الغرفة</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- 2) الانتظار -->
+  <section id="v-lobby" class="hidden">
+    <div class="lobby">
+      <div class="card join-card">
+        <div class="sec-title" style="justify-content:center">📱 امسح الكود للانضمام</div>
+        <div class="qr" id="bigQr"></div>
+        <div class="muted">أو افتح الموقع واكتب الرمز</div>
+        <div class="code" id="roomCode">----</div>
+        <div class="url" id="joinUrl"></div>
+      </div>
+      <div>
+        <div class="lobby-teams" id="lobbyTeams"></div>
+        <div class="lobby-actions">
+          <button class="btn ghost" id="backSetup">↩️ تعديل الإعدادات</button>
+          <button class="btn big lime" id="startBtn">▶️ ابدأ اللعبة</button>
+        </div>
+        <p class="muted" style="text-align:center" id="startHint"></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 3) تحدي الحروف -->
+  <section id="v-letters" class="hidden">
+    <div class="scorebar" id="lScore"></div>
+    <div class="letters">
+      <div>
+        <div class="board-wrap"><div class="board-frame" id="boardFrame"><div id="board"></div></div></div>
+        <div class="rule-hint" id="ruleHint"></div>
+      </div>
+      <div class="card qpanel" id="qpanel"></div>
+    </div>
+  </section>
+
+  <!-- 4) سباق الأسئلة -->
+  <section id="v-quiz" class="hidden">
+    <div class="scorebar" id="qScore"></div>
+    <div class="quiz" id="quizBox"></div>
+  </section>
+
+  <!-- 5) النهاية -->
+  <section id="v-end" class="hidden"><div class="end card" id="endBox"></div></section>
+</div>
+
+<div class="modal hidden" id="qrModal">
+  <div class="card">
+    <div class="sec-title" style="justify-content:center">📱 انضم للعبة</div>
+    <div style="background:#fff;border-radius:20px;padding:12px;width:min(420px,80vw);margin:0 auto" id="modalQr"></div>
+    <div class="join-card"><div class="code" id="modalCode"></div></div>
+    <button class="btn" onclick="AG.$('#qrModal').classList.add('hidden')">إغلاق</button>
+  </div>
+</div>
+
+<div class="modal hidden" id="menuModal">
+  <div class="card" style="display:flex;flex-direction:column;gap:12px">
+    <div class="sec-title" style="justify-content:center">☰ القائمة</div>
+    <button class="btn cyan" data-menu="lobby">👥 الرجوع لشاشة الفرق</button>
+    <button class="btn pink" data-menu="end">🏁 إنهاء اللعبة وإظهار النتيجة</button>
+    <button class="btn ghost" data-menu="close">إغلاق</button>
+  </div>
+</div>
+
+<script src="vendor/qrcode.js"></script>
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/qbank.js"></script>
+<script src="js/common.js"></script>
+<script src="js/net.js"></script>
+<script src="js/host.js"></script>
+</body>
+</html>
