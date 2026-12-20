@@ -1,0 +1,79 @@
+﻿<#
+  ألفا لاب — التحكم بالجوال من الكمبيوتر (عبر USB / ADB)
+
+  .\tools\phone.ps1 push                 يرفع الحزمة الكاملة (أول تثبيت) إلى /sdcard/alpha-lab
+  .\tools\phone.ps1 deploy staging       يرفع نسخة المجلد الحالي ويُنشرها في staging
+  .\tools\phone.ps1 deploy prod          نفس الشيء للإنتاج
+  .\tools\phone.ps1 promote              staging ← prod
+  .\tools\phone.ps1 forward              يفتح المنافذ على الكمبيوتر (localhost:8080/8081/8090/8091/8022)
+  .\tools\phone.ps1 lab status           أي أمر lab على الجوال عبر SSH
+  .\tools\phone.ps1 ssh                  جلسة طرفية على الجوال
+#>
+param([Parameter(Position = 0)][string]$Action = 'status', [Parameter(Position = 1, ValueFromRemainingArguments)][string[]]$Rest)
+$ErrorActionPreference = 'Stop'
+
+$Root = Split-Path $PSScriptRoot -Parent
+$Adb = $env:ADB
+if (-not $Adb) {
+  $Adb = @("$env:USERPROFILE\Downloads\platform-tools-latest-windows\platform-tools\adb.exe",
+           "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe", 'adb') |
+         Where-Object { $_ -eq 'adb' -or (Test-Path $_) } | Select-Object -First 1
+}
+$Key = "$env:USERPROFILE\.ssh\alpha_lab_ed25519"
+$Remote = '/sdcard/alpha-lab'
+$Ports = 8080, 8081, 8090, 8091, 8022
+$SshOpts = @('-i', $Key, '-p', '8022', '-o', 'HostKeyAlias=alpha-lab', '-o', 'StrictHostKeyChecking=accept-new',
+             '-o', "UserKnownHostsFile=$env:USERPROFILE\.ssh\alpha_lab_known_hosts", '-o', 'ConnectTimeout=10')
+
+function Invoke-Adb { & $Adb @args; if ($LASTEXITCODE) { throw "adb $($args -join ' ') فشل" } }
+
+function Assert-Device {
+  $st = (& $Adb get-state 2>&1) -join ''
+  if ($st -ne 'device') { throw "الجوال غير جاهز ($st). وافق على «السماح بتصحيح USB» في الجوال." }
+}
+
+function New-Bundle {
+  $b = Join-Path ([IO.Path]::GetTempPath()) "alpha-lab-bundle"
+  Remove-Item $b -Recurse -Force -ErrorAction SilentlyContinue
+  New-Item -ItemType Directory "$b\site", "$b\phone", "$b\ssh" | Out-Null
+  foreach ($i in 'css', 'fonts', 'js', 'vendor', 'index.html', 'host.html', 'play.html', 'live.html', 'race.html', 'snake.html', 'server.js', '.nojekyll') {
+    if (Test-Path "$Root\$i") { Copy-Item "$Root\$i" "$b\site\" -Recurse }
+  }
+  $ver = (git -C $Root rev-parse --short HEAD) + $(if (git -C $Root status --porcelain) { '+dirty' } else { '' })
+  [IO.File]::WriteAllText("$b\site\VERSION", "$ver $(Get-Date -Format s)")
+  node "$Root\tools\export_qbank_json.js" "$b\phone\pb_seed\questions.json" | Out-Null
+  Copy-Item "$Root\phone\pb_migrations", "$Root\phone\setup.sh", "$Root\phone\lab.sh" "$b\phone\" -Recurse
+  if (-not (Test-Path $Key)) {
+    New-Item -ItemType Directory -Force (Split-Path $Key) | Out-Null
+    cmd /c "ssh-keygen -q -t ed25519 -N `"`" -C alpha-lab -f `"$Key`"" | Out-Null
+  }
+  Copy-Item "$Key.pub" "$b\ssh\id_ed25519.pub"
+  return $b
+}
+
+function Push-Bundle([string]$Dest) {
+  $b = New-Bundle
+  Invoke-Adb shell "rm -rf '$Dest' && mkdir -p '$Dest'"
+  Get-ChildItem $b -Force | ForEach-Object { Invoke-Adb push --sync $_.FullName "$Dest/" | Out-Null }
+  Write-Host "✓ رُفعت الحزمة إلى $Dest"
+}
+
+function Open-Forward { foreach ($p in $Ports) { Invoke-Adb forward "tcp:$p" "tcp:$p" | Out-Null } }
+
+function Invoke-Lab([string]$Cmd) {
+  Open-Forward
+  ssh @SshOpts 127.0.0.1 $Cmd
+}
+
+Assert-Device
+switch ($Action) {
+  'push'    { Push-Bundle $Remote }
+  'deploy'  { $env_ = $Rest[0]; if ($env_ -notin 'prod', 'staging') { throw 'deploy prod|staging' }
+              Push-Bundle "$Remote/incoming/$env_"; Invoke-Lab "lab deploy $env_ && lab restart $env_" }
+  'promote' { Invoke-Lab 'lab promote' }
+  'forward' { Open-Forward; $Ports | ForEach-Object { "http://localhost:$_" } }
+  'lab'     { Invoke-Lab ("lab " + ($Rest -join ' ')) }
+  'ssh'     { Open-Forward; ssh @SshOpts 127.0.0.1 }
+  'status'  { Invoke-Lab 'lab status' }
+  default   { Get-Content $PSCommandPath -TotalCount 12 }
+}

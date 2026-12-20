@@ -29,13 +29,66 @@ function lanAddresses() {
   return out;
 }
 
+/* ---------------- بنك الأسئلة من PocketBase (اختياري) ----------------
+ * عند ضبط PB_URL (مثل http://127.0.0.1:8090) يُولَّد js/qbank.js من مجموعة questions،
+ * فأي تعديل في لوحة PocketBase يظهر في الألعاب بعد تحديث الصفحة (تخزين مؤقت PB_TTL ثانية).
+ * إذا تعطّل PocketBase يُقدَّم الملف الثابت js/qbank.js كما هو.
+ */
+const PB_URL = (process.env.PB_URL || '').replace(/\/+$/, '');
+const PB_TTL = (parseInt(process.env.PB_TTL, 10) || 60) * 1000;
+let pbCache = { at: 0, body: null, count: 0, pending: null };
+
+async function pbFetchAll() {
+  const rows = [];
+  for (let page = 1; ; page++) {
+    const u = `${PB_URL}/api/collections/questions/records?page=${page}&perPage=1000&skipTotal=1&sort=created,id` +
+      `&filter=${encodeURIComponent('active=true')}&fields=letter,question,answer,category,difficulty,type`;
+    const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('PocketBase ' + r.status);
+    const j = await r.json();
+    for (const x of j.items) rows.push([x.letter, x.question, x.answer, x.category, x.difficulty, x.type]);
+    if (j.items.length < 1000) break;
+  }
+  if (!rows.length) throw new Error('PocketBase: لا توجد أسئلة');
+  return rows;
+}
+
+function pbQbank() {
+  if (pbCache.body && Date.now() - pbCache.at < PB_TTL) return Promise.resolve(pbCache.body);
+  if (!pbCache.pending) {
+    pbCache.pending = pbFetchAll().then(rows => {
+      const body = `/* بنك أسئلة ألفا جيمنج — ${rows.length} سؤالاً (من PocketBase) */\nwindow.QBANK=[\n` +
+        rows.map(r => JSON.stringify(r)).join(',\n') + '\n];\n';
+      pbCache = { at: Date.now(), body, count: rows.length, pending: null };
+      return body;
+    }).catch(e => {
+      console.warn('⚠ PocketBase غير متاح، استخدام الملف الثابت:', e.message);
+      pbCache.pending = null;
+      return pbCache.body; // آخر نسخة ناجحة إن وُجدت، وإلا null ← الملف الثابت
+    });
+  }
+  return pbCache.pending;
+}
+
 /* ---------------- HTTP ---------------- */
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/info') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ server: 'alpha-gaming', port: PORT, lan: lanAddresses().map(ip => `http://${ip}:${PORT}`) }));
+    res.end(JSON.stringify({
+      server: 'alpha-gaming', port: PORT, env: process.env.ALPHA_ENV || 'production',
+      lan: lanAddresses().map(ip => `http://${ip}:${PORT}`),
+      pb: PB_URL ? { url: PB_URL, questions: pbCache.count } : null
+    }));
     return;
+  }
+  if (PB_URL && url.pathname === '/js/qbank.js') {
+    const body = await pbQbank();
+    if (body) {
+      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
+      res.end(body);
+      return;
+    }
   }
   let p = decodeURIComponent(url.pathname);
   if (p.endsWith('/')) p += 'index.html';
@@ -173,5 +226,9 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('  افتح على شاشة العرض (لابتوب / تلفزيون):');
   console.log(`     http://localhost:${PORT}`);
   lan.forEach(ip => console.log(`     http://${ip}:${PORT}   ← الجوالات على نفس الواي فاي`));
+  if (PB_URL) {
+    console.log(`\n  بنك الأسئلة من PocketBase: ${PB_URL}`);
+    pbQbank().then(b => console.log(b ? `  ✓ ${pbCache.count} سؤالاً` : '  ⚠ PocketBase غير متاح — الملف الثابت'));
+  }
   console.log('\n  للإيقاف: Ctrl + C\n');
 });
