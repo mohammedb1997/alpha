@@ -93,34 +93,67 @@
 
   /* ============ بنك الأسئلة ============ */
   const LETTERS = ['أ', 'ب', 'ت', 'ث', 'ج', 'ح', 'خ', 'د', 'ذ', 'ر', 'ز', 'س', 'ش', 'ص', 'ض', 'ط', 'ظ', 'ع', 'غ', 'ف', 'ق', 'ك', 'ل', 'م', 'ن', 'ه', 'و', 'ي'];
-  const CATS = ['ثقافة عامة', 'ديني', 'قرآن', 'سيرة وصحابة', 'فقه', 'تاريخ', 'جغرافيا', 'شخصيات', 'علوم وتقنية', 'طب وصحة', 'لغة وأدب', 'رياضة', 'حيوان ونبات', 'فن وترفيه', 'ألغاز'];
-  const DIFFS = { e: 'سهل', m: 'متوسط', h: 'صعب' };
-  const Q = () => (window.QBANK || []).map(([l, q, a, c, d], i) => ({ i, l, q, a, c, d }));
+  const CATS = ['ديني', 'قرآن', 'سيرة وصحابة', 'تاريخ', 'جغرافيا', 'مدن وعواصم', 'ثقافي', 'علوم', 'طب وصحة', 'حيوان ونبات', 'لغة وأدب', 'شخصيات', 'كورة', 'رياضة', 'أفلام ومسلسلات', 'فن وترفيه'];
+  const DIFFS = { e: 'سهل', m: 'متوسط', h: 'صعب', x: 'خارق' };
+  const TYPES = { open: 'سؤال وجواب', tf: 'صح أو خطأ', guess: 'خمّن الرقم', riddle: 'ألغاز', fill: 'أكمل' };
+  const BASIC = ['open', 'riddle', 'fill', 'guess'];
+  const Q = () => (window.QBANK || []).map(([l, q, a, c, d, t], i) => ({ i, l, q, a, c, d, t: t || 'open' }));
+  const toNum = s => +String(s).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/,/g, '');
 
+  /** opts: { diff, cats[], types[] } — الأنواع الافتراضية بدون صح/خطأ */
   function QPicker(opts) {
+    opts = opts || {};
     const all = Q();
     const used = new Set();
-    const ok = x => (!opts.diff || opts.diff === 'all' || x.d === opts.diff) && (!opts.cats || !opts.cats.length || opts.cats.includes(x.c));
+    const types = opts.types && opts.types.length ? opts.types : BASIC;
+    const tOk = x => types.includes(x.t);
+    const dOk = x => !opts.diff || opts.diff === 'all' || x.d === opts.diff;
+    const cOk = x => !opts.cats || !opts.cats.length || opts.cats.includes(x.c);
+    const letterOk = x => x.t !== 'tf' && x.a.length <= 30;
+    function from(tiers) {
+      for (const f of tiers) { const p = all.filter(x => !used.has(x.i) && f(x)); if (p.length) return p; }
+      return null;
+    }
     return {
       all,
       byLetter(l) {
-        let pool = all.filter(x => x.l === l && !used.has(x.i) && ok(x));
-        if (!pool.length) pool = all.filter(x => x.l === l && !used.has(x.i));
-        if (!pool.length) { all.filter(x => x.l === l).forEach(x => used.delete(x.i)); pool = all.filter(x => x.l === l); }
+        const base = x => x.l === l && letterOk(x);
+        let pool = from([x => base(x) && dOk(x) && cOk(x), x => base(x) && cOk(x), base]);
+        if (!pool) { all.filter(base).forEach(x => used.delete(x.i)); pool = all.filter(base); }
         const q = pick(pool); if (q) used.add(q.i); return q;
       },
       any() {
-        let pool = all.filter(x => !used.has(x.i) && ok(x));
-        if (!pool.length) { used.clear(); pool = all.filter(ok); }
-        if (!pool.length) pool = all;
+        const tiers = [x => tOk(x) && dOk(x) && cOk(x), x => tOk(x) && cOk(x), tOk];
+        let pool = from(tiers);
+        if (!pool) { used.clear(); pool = from(tiers) || all; }
         const q = pick(pool); used.add(q.i); return q;
       },
-      /** سؤال اختيار من متعدد: خيارات خاطئة من نفس الحرف ونفس التصنيف قدر الإمكان */
+      /** اختيار من متعدد: صح/خطأ لها خياران، وخمّن الرقم خيارات رقمية، والباقي خيارات من نفس الحرف والتصنيف والنوع */
       mcq(q) {
+        if (q.t === 'tf') {
+          const options = ['نعم', 'لا'].includes(q.a) ? ['نعم', 'لا'] : ['صح', 'خطأ'];
+          return { options, correct: options.indexOf(q.a) };
+        }
+        if (q.t === 'guess') {
+          const m = String(q.a).match(/^\s*([\d٠-٩][\d٠-٩,.]*)(.*)$/);
+          const n = m ? toNum(m[1]) : NaN;
+          if (isFinite(n) && n > 0) {
+            const unit = m[2], year = n >= 1000 && n <= 2100 && !/[.,]/.test(m[1]), int = Number.isInteger(n), set = new Set([n]);
+            const cand = year ? shuffle([1, 2, 3, 4, 5, 7, 10, 12, 15, 20, 25, 30]).flatMap(k => [n + k, n - k])
+              : shuffle([.5, .6, .75, .8, 1.2, 1.25, 1.5, 2, 3]).map(f => int ? Math.max(1, Math.round(n * f)) : +(n * f).toFixed(1));
+            if (n <= 12 && int) cand.unshift(...shuffle([n - 2, n - 1, n + 1, n + 2, n + 3].filter(v => v > 0)));
+            for (const v of cand) { if (set.size === 4) break; if (v > 0) set.add(v); }
+            if (set.size === 4) {
+              const options = shuffle([...set]).map(v => v === n ? q.a : v.toLocaleString('en-US').replace(/,/g, year ? '' : ',') + unit);
+              return { options, correct: options.indexOf(q.a) };
+            }
+          }
+        }
         const norm = s => s.replace(/^ال/, '').trim();
         const taken = new Set([norm(q.a)]);
-        const score = x => (x.l === q.l ? 2 : 0) + (x.c === q.c ? 1 : 0) + Math.random() * .9;
-        const cands = all.filter(x => x.i !== q.i && x.a.length < 26).sort((a, b) => score(b) - score(a));
+        const qw = x => (x.q.match(/^(من|ما|ماذا|أين|متى|كم|في أي|أي|لماذا|كيف)/) || [''])[0], w = qw(q);
+        const score = x => (x.l === q.l ? 2 : 0) + (x.c === q.c ? 1 : 0) + (x.t === q.t ? 1 : 0) + (w && qw(x) === w ? 2.5 : 0) + Math.random() * .9;
+        const cands = all.filter(x => x.i !== q.i && x.t !== 'tf' && x.t !== 'guess' && x.a.length < 26).sort((a, b) => score(b) - score(a));
         const wrong = [];
         for (const x of cands) { const k = norm(x.a); if (!taken.has(k)) { taken.add(k); wrong.push(x.a); } if (wrong.length === 3) break; }
         const options = shuffle([q.a, ...wrong]);
@@ -180,5 +213,5 @@
     return { cols, rows, N, nbrs, winPath, layout, render };
   }
 
-  window.AG = { $, $$, esc, shuffle, pick, toast, Sfx, confetti, renderQR, bgShapes, TEAM_PRESETS, TEAM_EMOJIS, TEAM_COLORS, AVATARS, LETTERS, CATS, DIFFS, QPicker, Hex };
+  window.AG = { $, $$, esc, shuffle, pick, toast, Sfx, confetti, renderQR, bgShapes, TEAM_PRESETS, TEAM_EMOJIS, TEAM_COLORS, AVATARS, LETTERS, CATS, DIFFS, TYPES, QPicker, Hex };
 })();

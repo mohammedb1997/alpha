@@ -81,6 +81,7 @@
   .qtext { font-size: clamp(26px, 3.4vw, 44px); font-weight: 900; line-height: 1.5; margin: 18px 0 8px; text-align: center; }
   .qhint { text-align: center; color: var(--ink-2); font-size: 20px; font-weight: 700; }
   .qhint b { color: var(--yellow); font-size: 28px; }
+  .opts.two { grid-template-columns: 1fr 1fr; } .opts.two .opt { padding: 30px 18px; font-size: clamp(28px, 3vw, 40px); }
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
   .opt { border: 0; border-radius: 20px; padding: 18px; font-size: clamp(20px, 2.2vw, 28px); font-weight: 900; color: #fff; cursor: pointer; text-align: center;
     box-shadow: 0 6px 0 rgba(0,0,0,.35); transition: transform .1s, opacity .2s; }
@@ -120,7 +121,8 @@
       <p class="muted" style="margin:0">جهاز واحد وشاشة كبيرة، والفرق تتناوب. سمّوا فرقكم واختاروا ألوانكم.</p>
       <div class="sec"><label>عدد الفرق</label><div class="chips" id="cntChips"></div></div>
       <div class="sec"><label>الفرق <small class="muted">(اضغط الإيموجي لتغييره)</small></label><div class="tlist" id="tlist"></div></div>
-      <div class="sec"><label>شكل السؤال</label><div class="chips" id="modeChips"></div></div>
+      <div class="sec"><label>نوع الأسئلة</label><div class="chips" id="typeChips"></div></div>
+      <div class="sec"><label>طريقة الإجابة</label><div class="chips" id="modeChips"></div></div>
       <div class="sec"><label>وقت الإجابة</label><div class="chips" id="timeChips"></div></div>
       <div class="sec"><label>مستوى الأسئلة</label><div class="chips" id="diffChips"></div></div>
       <div class="sec"><label>التصنيف</label><div class="chips" id="catChips"></div></div>
