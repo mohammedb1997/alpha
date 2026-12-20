@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0b3d">
+<title>ألفا جيمنج — سلّم وثعبان الأسئلة</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎲</text></svg>">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .wrap { max-width: 1400px; margin: 0 auto; padding: 16px 20px 40px; }
+  .top { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+  .top .acts { display: flex; gap: 8px; }
+
+  /* ---------- الإعداد ---------- */
+  .setup { display: grid; grid-template-columns: 1.3fr 1fr; gap: 22px; align-items: start; }
+  .setup h2 { margin: 0 0 4px; font-size: 30px; }
+  .sec { margin-top: 18px; }
+  .sec > label { display: block; font-weight: 700; color: var(--ink-2); font-size: 14px; margin-bottom: 8px; }
+  .tlist { display: grid; gap: 10px; }
+  .trow { display: grid; grid-template-columns: 54px 1fr auto; gap: 10px; align-items: center; }
+  .trow .em { width: 54px; height: 54px; border-radius: 16px; border: 0; font-size: 28px; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.3); }
+  .trow .cols { display: flex; gap: 5px; }
+  .trow .cols i { width: 22px; height: 22px; border-radius: 50%; cursor: pointer; border: 2px solid transparent; }
+  .trow .cols i.on { border-color: #fff; transform: scale(1.2); }
+  .rules { list-style: none; padding: 0; margin: 14px 0 0; display: grid; gap: 12px; }
+  .rules li { display: flex; gap: 12px; align-items: flex-start; }
+  .rules li b { display: block; font-size: 18px; }
+  .rules li span { color: var(--ink-2); font-size: 15px; line-height: 1.7; }
+  .rules .ic { font-size: 30px; width: 46px; text-align: center; flex-shrink: 0; }
+  .legend { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 16px; }
+  .legend div { background: var(--card); border-radius: 12px; padding: 8px 10px; font-size: 14px; font-weight: 700; }
+
+  /* ---------- اللعب ---------- */
+  .game { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 20px; align-items: start; }
+  .board-wrap { position: relative; width: min(100%, calc(100vh - 110px)); margin: 0 auto; aspect-ratio: 1; }
+  .board { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(10, 1fr); grid-template-rows: repeat(10, 1fr);
+    border-radius: 22px; overflow: hidden; box-shadow: 0 10px 0 rgba(0,0,0,.3), var(--shadow); direction: ltr; }
+  .cell { position: relative; display: flex; align-items: flex-start; justify-content: flex-start; padding: 4px 6px; font-weight: 900; font-size: clamp(10px, 1.3vw, 16px); color: rgba(26,11,61,.55); }
+  .cell.a { background: #fff6e0; } .cell.b { background: #ffe3ef; }
+  .cell.c { background: #e3f5ff; } .cell.d { background: #e9ffe3; }
+  .cell .sp { position: absolute; inset: 0; display: grid; place-items: center; font-size: clamp(16px, 2.4vw, 30px); opacity: .9; }
+  .cell.start { background: linear-gradient(135deg, #7cff6b, #2ec27e); color: #0b3d1f; }
+  .cell.goal { background: conic-gradient(from 0deg, #ffd23f, #ff8a3d, #ff4fa3, #ffd23f); color: #1a0b3d; }
+  .cell.goal .sp { animation: pulse 1.4s infinite; }
+  .cell.hit { animation: glow 1s 2; z-index: 1; }
+  svg.over { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .tok { position: absolute; width: 7.4%; aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; font-size: clamp(14px, 2.2vw, 28px);
+    border: 3px solid #fff; box-shadow: 0 4px 0 rgba(0,0,0,.35), 0 6px 14px rgba(0,0,0,.35); transform: translate(-50%, -62%);
+    transition: left .2s ease, top .2s ease; z-index: 5; }
+  .tok.cur { z-index: 6; animation: bob 1s ease-in-out infinite; }
+  .tok.slide { transition: left .7s cubic-bezier(.5,0,.3,1), top .7s cubic-bezier(.5,0,.3,1); }
+  @keyframes bob { 0%,100% { transform: translate(-50%, -62%); } 50% { transform: translate(-50%, -78%); } }
+
+  .side { display: flex; flex-direction: column; gap: 14px; }
+  .turn { text-align: center; padding: 16px; border-radius: 22px; color: #fff; box-shadow: 0 8px 0 rgba(0,0,0,.25); }
+  .turn small { display: block; font-weight: 700; opacity: .85; }
+  .turn b { font-size: 30px; }
+  .notice { min-height: 54px; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 700; font-size: 18px; padding: 10px 14px; }
+  .teams { display: grid; gap: 8px; }
+  .team { display: grid; grid-template-columns: 44px 1fr auto; gap: 10px; align-items: center; padding: 8px 12px; border-radius: 16px; background: var(--card); border: 2px solid transparent; }
+  .team.cur { border-color: var(--yellow); background: var(--card-2); }
+  .team .av { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font-size: 24px; }
+  .team .nm { font-weight: 900; font-size: 17px; line-height: 1.2; }
+  .team .nm small { display: block; color: var(--ink-3); font-weight: 700; font-size: 13px; }
+  .team .pos { font-size: 26px; font-weight: 900; text-align: center; min-width: 52px; }
+  .team .pos small { display: block; font-size: 11px; color: var(--ink-3); }
+  .bar { height: 6px; border-radius: 6px; background: rgba(255,255,255,.12); grid-column: 1 / -1; overflow: hidden; }
+  .bar i { display: block; height: 100%; border-radius: 6px; transition: width .4s; }
+  .main-act { width: 100%; }
+  .die { width: 120px; height: 120px; margin: 4px auto; border-radius: 26px; background: #fff; color: #1a0b3d; display: grid; place-items: center; font-size: 96px; line-height: 1;
+    box-shadow: 0 8px 0 #bdb4e6, var(--shadow); cursor: pointer; user-select: none; }
+  .die.roll { animation: roll .7s ease-out; }
+  @keyframes roll { 0% { transform: rotate(0) scale(.7); } 60% { transform: rotate(540deg) scale(1.15); } 100% { transform: rotate(720deg) scale(1); } }
+
+  /* نافذة السؤال */
+  .modal { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 20px; background: rgba(10, 4, 30, .72); backdrop-filter: blur(6px); }
+  .qbox { width: min(980px, 100%); max-height: calc(100vh - 40px); overflow: auto; position: relative; border-radius: 30px; padding: 30px 34px 28px;
+    background: linear-gradient(160deg, #2a1170, #18093f); border: 4px solid var(--qc, var(--yellow)); box-shadow: 0 0 0 8px rgba(255,255,255,.06), var(--shadow); }
+  .qhead { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+  .qtext { font-size: clamp(26px, 3.4vw, 44px); font-weight: 900; line-height: 1.5; margin: 18px 0 8px; text-align: center; }
+  .qhint { text-align: center; color: var(--ink-2); font-size: 20px; font-weight: 700; }
+  .qhint b { color: var(--yellow); font-size: 28px; }
+  .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 22px; }
+  .opt { border: 0; border-radius: 20px; padding: 18px; font-size: clamp(20px, 2.2vw, 28px); font-weight: 900; color: #fff; cursor: pointer; text-align: center;
+    box-shadow: 0 6px 0 rgba(0,0,0,.35); transition: transform .1s, opacity .2s; }
+  .opt:nth-child(1) { background: #e8467c; } .opt:nth-child(2) { background: #2f7bff; } .opt:nth-child(3) { background: #f2a516; } .opt:nth-child(4) { background: #20b26b; }
+  .opt:active { transform: translateY(4px); }
+  .opt.dim { opacity: .3; } .opt.right { outline: 5px solid #fff; animation: pulse .7s 2; } .opt.wrong { outline: 5px dashed #fff; }
+  .answer { margin-top: 20px; text-align: center; font-size: clamp(26px, 3vw, 40px); font-weight: 900; padding: 14px; border-radius: 18px; background: rgba(46,229,157,.18); border: 2px solid var(--ok); }
+  .qacts { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; margin-top: 22px; }
+  .ring { --p: 100; width: 70px; height: 70px; border-radius: 50%; display: grid; place-items: center; font-size: 26px; font-weight: 900;
+    background: radial-gradient(closest-side, #1f0d55 78%, transparent 80% 100%), conic-gradient(var(--yellow) calc(var(--p) * 1%), rgba(255,255,255,.12) 0); }
+  .ring.low { background: radial-gradient(closest-side, #1f0d55 78%, transparent 80% 100%), conic-gradient(var(--bad) calc(var(--p) * 1%), rgba(255,255,255,.12) 0); animation: pulse .5s infinite; }
+
+  /* الفوز */
+  .win { text-align: center; padding: 30px 10px; }
+  .podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin: 26px 0; }
+  .podium > div { width: 150px; border-radius: 20px 20px 0 0; padding: 14px 8px; text-align: center; color: #fff; }
+  .podium .e { font-size: 40px; }
+
+  @media (max-width: 1000px) { .game, .setup { grid-template-columns: 1fr; } .board-wrap { width: min(100%, 92vh); } }
+  @media (max-width: 600px) { .opts { grid-template-columns: 1fr; } .qbox { padding: 22px 16px; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="./"><span class="logo-mark">α</span><span class="logo-text">سلّم وثعبان الأسئلة<small>ALPHA GAMING</small></span></a>
+    <div class="acts">
+      <button class="btn sm ghost hidden" id="restartBtn" title="إعداد جديد">⚙️ إعداد جديد</button>
+      <button class="btn sm ghost" id="fsBtn" title="ملء الشاشة">⛶</button>
+      <button class="btn sm ghost" id="muteBtn" title="الصوت">🔊</button>
+    </div>
+  </div>
+
+  <section id="v-setup" class="setup">
+    <div class="card">
+      <h2>جهّزوا المنافسة 🎲</h2>
+      <p class="muted" style="margin:0">جهاز واحد وشاشة كبيرة، والفرق تتناوب. سمّوا فرقكم واختاروا ألوانكم.</p>
+      <div class="sec"><label>عدد الفرق</label><div class="chips" id="cntChips"></div></div>
+      <div class="sec"><label>الفرق <small class="muted">(اضغط الإيموجي لتغييره)</small></label><div class="tlist" id="tlist"></div></div>
+      <div class="sec"><label>شكل السؤال</label><div class="chips" id="modeChips"></div></div>
+      <div class="sec"><label>وقت الإجابة</label><div class="chips" id="timeChips"></div></div>
+      <div class="sec"><label>مستوى الأسئلة</label><div class="chips" id="diffChips"></div></div>
+      <div class="sec"><label>الوصول إلى 100</label><div class="chips" id="finChips"></div></div>
+      <div class="sec"><label>الإجابة الخاطئة</label><div class="chips" id="penChips"></div></div>
+      <div class="sec"><label>خانات المفاجآت</label><div class="chips" id="spChips"></div></div>
+      <button class="btn big block" id="startBtn" style="margin-top:24px">يلا نبدأ المغامرة! ←</button>
+    </div>
+    <aside class="card">
+      <span class="pill">جهاز واحد • 2–6 فرق</span>
+      <h2 style="margin-top:12px">معرفة، حظ… ومنافسة للآخر!</h2>
+      <ul class="rules">
+        <li><span class="ic">🤔</span><div><b>جاوبوا السؤال</b><span>التشاور داخل الفريق مسموح. الإجابة الصحيحة تفتح النرد.</span></div></li>
+        <li><span class="ic">🎲</span><div><b>ارموا النرد</b><span>تتقدم قطعتكم بعدد النقاط على النرد.</span></div></li>
+        <li><span class="ic">🪜</span><div><b>السلالم تختصر الطريق</b><span>… والثعابين ترجعكم لتحت! أول فريق يوصل 100 يفوز.</span></div></li>
+      </ul>
+      <div class="legend">
+        <div>🎁 هدية: +10 نقاط</div><div>🛡️ درع: يحميكم مرة</div>
+        <div>✖️2 مضاعفة الرمية القادمة</div><div>🕳️ فخ: رجوع 10 خانات</div>
+      </div>
+    </aside>
+  </section>
+
+  <section id="v-game" class="game hidden">
+    <div class="board-wrap" id="boardWrap">
+      <div class="board" id="board"></div>
+      <svg class="over" id="over" viewBox="0 0 100 100" preserveAspectRatio="none"></svg>
+      <div id="toks"></div>
+    </div>
+    <div class="side">
+      <div class="turn" id="turn"></div>
+      <div class="card notice" id="notice"></div>
+      <div id="act"></div>
+      <div class="teams" id="teams"></div>
+      <div class="muted" style="text-align:center;font-size:13px">⌨️ المسافة = الخطوة التالية • 1–4 لاختيار الإجابة</div>
+    </div>
+  </section>
+
+  <section id="v-win" class="win hidden"></section>
+</div>
+<div class="modal hidden" id="modal"><div class="qbox" id="qbox"></div></div>
+
+<script src="js/common.js"></script>
+<script src="js/qbank.js"></script>
+<script src="js/race.js"></script>
+</body>
+</html>
