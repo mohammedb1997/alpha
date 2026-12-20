@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0b3d">
+<title>ألفا جيمنج — الثعبان</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐍</text></svg>">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  body { overscroll-behavior: none; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 12px 14px calc(16px + env(safe-area-inset-bottom)); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 10px; }
+  .logo-mark { width: 38px; height: 38px; font-size: 22px; border-radius: 11px; }
+  .logo-text { font-size: 20px; }
+  .hud { display: flex; gap: 10px; justify-content: space-between; margin-bottom: 10px; }
+  .hud .box { flex: 1; text-align: center; background: var(--card-2); border-radius: 16px; padding: 6px; }
+  .hud .box small { display: block; color: var(--ink-3); font-weight: 700; font-size: 12px; }
+  .hud .box b { font-size: 26px; }
+  .stage { position: relative; margin: 0 auto; border-radius: 22px; overflow: hidden; box-shadow: 0 10px 0 rgba(0, 0, 0, .3), var(--shadow); touch-action: none; }
+  canvas { display: block; }
+  .stage.shake { animation: shake .4s; }
+  .ov { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; text-align: center; background: rgba(15, 6, 40, .78); backdrop-filter: blur(3px); padding: 16px; }
+  .ov h2 { margin: 0; font-size: 34px; }
+  .ov .e { font-size: 64px; line-height: 1; }
+  .opt-label { font-weight: 700; color: var(--ink-2); font-size: 14px; }
+  .skins { display: flex; gap: 10px; }
+  .skin { width: 40px; height: 40px; border-radius: 50%; border: 3px solid transparent; cursor: pointer; }
+  .skin.on { border-color: #fff; transform: scale(1.15); }
+  .pad { display: grid; grid-template-columns: repeat(3, 70px); grid-template-rows: repeat(2, 62px); gap: 8px; justify-content: center; margin-top: 14px; direction: ltr; }
+  .pad button { border: 0; border-radius: 18px; background: var(--card-2); color: #fff; font-size: 28px; box-shadow: 0 5px 0 rgba(0, 0, 0, .35); }
+  .pad button:active { transform: translateY(4px); box-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+  .pad .u { grid-column: 2; grid-row: 1; } .pad .l { grid-column: 1; grid-row: 2; } .pad .d { grid-column: 2; grid-row: 2; } .pad .r { grid-column: 3; grid-row: 2; }
+  .tip { text-align: center; color: var(--ink-3); font-size: 13px; margin-top: 10px; }
+  @media (pointer: fine) { .pad { display: none; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="./"><span class="logo-mark">α</span><span class="logo-text">الثعبان 🐍</span></a>
+    <div style="display:flex;gap:8px">
+      <button class="btn sm ghost" id="pauseBtn">⏸️</button>
+      <button class="btn sm ghost" id="muteBtn">🔊</button>
+    </div>
+  </div>
+  <div class="hud">
+    <div class="box"><small>النقاط</small><b id="score">0</b></div>
+    <div class="box"><small>المستوى</small><b id="level">1</b></div>
+    <div class="box"><small>الأعلى 🏆</small><b id="best">0</b></div>
+  </div>
+  <div class="stage" id="stage">
+    <canvas id="cv"></canvas>
+    <div class="ov" id="ov"></div>
+  </div>
+  <div class="pad" id="pad">
+    <button class="u" data-d="u">▲</button><button class="l" data-d="l">◀</button><button class="d" data-d="d">▼</button><button class="r" data-d="r">▶</button>
+  </div>
+  <div class="tip">⌨️ الأسهم أو WASD للتحكم • المسافة للإيقاف المؤقت • 📱 اسحب على اللوحة</div>
+</div>
+<script src="js/common.js"></script>
+<script src="js/snake.js"></script>
+</body>
+</html>

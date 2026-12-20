@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#1a0b3d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>ألفا جيمنج — انضم</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  body { min-height: 100vh; min-height: 100dvh; transition: background .4s; }
+  body.teamed { background: linear-gradient(170deg, var(--bg1), var(--bg2)); background: radial-gradient(700px 500px at 50% -10%, color-mix(in srgb, var(--tc) 70%, transparent), transparent 70%), linear-gradient(170deg, var(--bg1), var(--bg2)); }
+  .wrap { max-width: 520px; margin: 0 auto; padding: 14px 18px calc(24px + env(safe-area-inset-bottom)); min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
+  .top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .logo-mark { width: 38px; height: 38px; font-size: 22px; border-radius: 11px; }
+  .logo-text { font-size: 20px; }
+  .me { display: flex; align-items: center; gap: 8px; background: var(--card-2); padding: 4px 12px 4px 6px; border-radius: 999px; font-weight: 900; }
+  .me .av { font-size: 24px; }
+  .view { flex: 1; display: flex; flex-direction: column; }
+  .center { flex: 1; display: flex; flex-direction: column; justify-content: center; text-align: center; gap: 12px; }
+  h2 { margin: 0; font-size: 28px; }
+  .big-e { font-size: 76px; line-height: 1.1; }
+  .avatars { display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; }
+  .avatars button { font-size: 26px; background: rgba(0, 0, 0, .2); border: 2px solid transparent; border-radius: 12px; padding: 4px 0; cursor: pointer; }
+  .avatars button.on { border-color: var(--yellow); background: rgba(255, 210, 63, .2); transform: scale(1.1); }
+  .team-pick { display: grid; gap: 10px; }
+  .tp { display: flex; align-items: center; gap: 12px; padding: 14px 16px; border-radius: 18px; border: 3px solid transparent; background: rgba(0, 0, 0, .25); background: color-mix(in srgb, var(--tc) 30%, rgba(0, 0, 0, .2)); color: #fff; font-size: 20px; font-weight: 900; cursor: pointer; text-align: right; }
+  .tp .cnt { margin-inline-start: auto; font-size: 14px; opacity: .85; }
+  .tp.on { border-color: #fff; background: var(--tc); transform: scale(1.02); box-shadow: 0 6px 0 rgba(0, 0, 0, .3); }
+  .team-banner { border-radius: 24px; padding: 22px; background: var(--tc); box-shadow: 0 8px 0 rgba(0, 0, 0, .3); }
+  .team-banner .e { font-size: 64px; }
+  .team-banner h2 { font-size: 32px; }
+  .mates { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 10px; }
+  .mates span { background: rgba(0, 0, 0, .22); border-radius: 999px; padding: 4px 12px; font-weight: 700; }
+  .dots::after { content: '…'; animation: pulse 1s infinite; }
+
+  /* البازر */
+  .q-letter { width: 74px; height: 64px; margin: 0 auto; display: grid; place-items: center; font-size: 38px; font-weight: 900; color: #1a0b3d; background: var(--yellow); clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%); }
+  .q-small { font-size: 19px; font-weight: 700; line-height: 1.6; color: var(--ink-2); }
+  .buzzer {
+    width: min(72vw, 300px); aspect-ratio: 1; border-radius: 50%; margin: 10px auto; border: 0; cursor: pointer;
+    font-size: 40px; font-weight: 900; color: #fff;
+    background: var(--tc);
+    background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--tc) 55%, #fff), var(--tc) 55%, color-mix(in srgb, var(--tc) 60%, #000));
+    box-shadow: 0 16px 0 rgba(0, 0, 0, .4), 0 24px 40px rgba(0, 0, 0, .45);
+    box-shadow: 0 16px 0 color-mix(in srgb, var(--tc) 50%, #000), 0 24px 40px rgba(0, 0, 0, .45);
+    transition: transform .06s, box-shadow .06s; animation: glow 1.6s infinite; user-select: none;
+  }
+  .buzzer:active, .buzzer.pressed { transform: translateY(14px); box-shadow: 0 2px 0 rgba(0, 0, 0, .4); box-shadow: 0 2px 0 color-mix(in srgb, var(--tc) 50%, #000); }
+  .buzzer:disabled { filter: grayscale(.85) brightness(.7); animation: none; cursor: default; }
+  .status { font-size: 22px; font-weight: 900; padding: 14px; border-radius: 18px; background: rgba(0, 0, 0, .25); }
+  .status.win { background: var(--ok); color: #1a0b3d; animation: pop .4s; }
+  .status.lose { background: var(--bad); }
+  .count { font-size: 64px; font-weight: 900; }
+
+  /* الاختيارات */
+  .choices { display: grid; gap: 12px; flex: 1; }
+  .choice { display: flex; align-items: center; gap: 12px; border: 0; border-radius: 20px; padding: 18px; font-size: 22px; font-weight: 900; color: #fff; text-align: right; cursor: pointer; box-shadow: 0 7px 0 rgba(0, 0, 0, .3); transition: transform .08s, opacity .2s; min-height: 72px; }
+  .choice:active { transform: translateY(5px); box-shadow: 0 2px 0 rgba(0, 0, 0, .3); }
+  .choice .shape { font-size: 30px; width: 40px; text-align: center; }
+  .o0 { background: #ff4d6d; } .o1 { background: #3a86ff; } .o2 { background: #ffbe0b; color: #1a0b3d; } .o3 { background: #2ec27e; }
+  .choice.dim { opacity: .3; }
+  .choice.picked { outline: 5px solid #fff; }
+  .timer-bar { height: 10px; border-radius: 99px; background: rgba(255, 255, 255, .15); overflow: hidden; margin-bottom: 12px; }
+  .timer-bar i { display: block; height: 100%; background: var(--yellow); width: 100%; transition: width .2s linear; }
+  .mini-board { margin: 6px auto; transform-origin: top center; }
+  .mini-board .hex { cursor: default; }
+  .mini-board .hex:hover { transform: none; }
+
+  /* المسابقة المباشرة */
+  .me, .logo-text { white-space: nowrap; }
+  @media (max-width: 480px) { .top .logo-text { display: none; } }
+  .me .star { background: rgba(0, 0, 0, .3); border-radius: 999px; padding: 0 10px; margin-inline-start: 4px; font-size: 14px; }
+  .lv-head { display: flex; gap: 8px; justify-content: space-between; margin-bottom: 10px; flex-wrap: wrap; }
+  .lv-tag { background: rgba(255, 255, 255, .22); }
+  .lv-q { background: #fff; color: #10235e; border-radius: 18px; padding: 16px; font-size: 20px; font-weight: 900; line-height: 1.6; box-shadow: 0 6px 0 rgba(0, 0, 0, .2); }
+  .lv-code, .lv-mono { direction: ltr; font-family: Consolas, 'Courier New', monospace; }
+  .lv-code { background: #0b1530; color: #7ee787; padding: 10px 12px; border-radius: 10px; font-size: 14px; margin: 10px 0 0; white-space: pre-wrap; text-align: left; }
+  .lv-got { text-align: center; font-weight: 900; font-size: 17px; margin: 14px 0; }
+  .lv-check { width: 64px; height: 64px; margin: 0 auto 8px; border-radius: 14px; background: #2ec27e; color: #fff; font-size: 44px; display: grid; place-items: center; box-shadow: 0 5px 0 #1b7a4d; }
+  .lv-opts { flex: none; margin-top: 10px; }
+  .lv-opts .choice { min-height: 60px; padding: 12px 16px; font-size: 19px; }
+  .lv-opts .choice:disabled { cursor: default; }
+  .lv-opts .choice.picked { outline: 4px solid #fff; outline-offset: 2px; }
+  .lv-foot { text-align: center; margin-top: 10px; }
+  .lv-ready { width: 150px; height: 150px; margin: 0 auto; border-radius: 50%; display: grid; place-items: center; font-size: 80px; font-weight: 900; background: var(--yellow); color: #1a0b3d; box-shadow: 0 0 0 12px rgba(255, 210, 63, .25); }
+  .lv-res { border-radius: 22px; padding: 18px; text-align: center; box-shadow: 0 7px 0 rgba(0, 0, 0, .25); }
+  .lv-res.ok { background: linear-gradient(160deg, #2ee59d, #1fae6c); }
+  .lv-res.no { background: linear-gradient(160deg, #ff5a6e, #d6203c); }
+  .lv-res .big { font-size: 54px; line-height: 1; }
+  .lv-res .pts { font-size: 34px; font-weight: 900; }
+  .lv-correct { background: rgba(0, 0, 0, .25); border-radius: 18px; padding: 10px; text-align: right; }
+  .lv-correct small { color: var(--ink-3); display: block; margin-bottom: 6px; }
+  .lv-correct .choice { width: 100%; min-height: 54px; font-size: 18px; padding: 10px 14px; cursor: default; }
+  .lv-exp { background: rgba(255, 210, 63, .14); border: 2px solid rgba(255, 210, 63, .45); border-radius: 16px; padding: 10px 14px; font-weight: 700; text-align: right; line-height: 1.7; }
+  .lv-rank { font-size: 22px; font-weight: 900; }
+  .overlay { position: fixed; inset: 0; background: rgba(10, 4, 30, .82); display: grid; place-items: center; z-index: 40; text-align: center; padding: 20px; backdrop-filter: blur(4px); }
+  .spinner { width: 54px; height: 54px; border-radius: 50%; border: 6px solid rgba(255, 255, 255, .2); border-top-color: var(--yellow); animation: spin 0.9s linear infinite; margin: 0 auto 14px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <a class="logo" href="./"><span class="logo-mark">α</span><span class="logo-text">ألفا جيمنج</span></a>
+    <div class="me hidden" id="meTag"></div>
+  </div>
+  <div class="view" id="view"></div>
+</div>
+<div class="overlay hidden" id="overlay"><div><div class="spinner"></div><h2 id="ovText">جاري الاتصال…</h2><p class="muted" id="ovSub"></p></div></div>
+
+<script src="vendor/peerjs.min.js"></script>
+<script src="js/common.js"></script>
+<script src="js/net.js"></script>
+<script src="js/play.js"></script>
+</body>
+</html>

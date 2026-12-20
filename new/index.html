@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1a0b3d">
+<title>ألفا جيمنج — ألعاب جماعية مرحة</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎮</text></svg>">
+<link rel="stylesheet" href="css/app.css">
+<style>
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 22px 20px 60px; }
+  header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .hero { text-align: center; padding: 48px 0 34px; }
+  .hero p { font-size: 20px; color: var(--ink-2); max-width: 640px; margin: 14px auto 28px; }
+  .hero .actions { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
+
+  .games { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 22px; margin-top: 18px; }
+  .game {
+    position: relative; overflow: hidden; border-radius: 28px; padding: 26px 24px 22px; min-height: 300px; color: #fff; text-decoration: none;
+    display: flex; flex-direction: column; box-shadow: 0 10px 0 rgba(0, 0, 0, .25), var(--shadow); transition: transform .18s;
+  }
+  .game:hover { transform: translateY(-6px) rotate(-.6deg); }
+  .game .art { font-size: 72px; line-height: 1; margin-bottom: 10px; filter: drop-shadow(0 6px 0 rgba(0, 0, 0, .2)); }
+  .game h3 { font-size: 30px; font-weight: 900; margin: 0 0 6px; }
+  .game p { margin: 0 0 16px; opacity: .92; font-size: 16px; line-height: 1.7; flex: 1; }
+  .game .tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+  .game .tags span { background: rgba(0, 0, 0, .22); padding: 4px 12px; border-radius: 999px; font-size: 13px; font-weight: 700; }
+  .game .go { align-self: flex-start; }
+  .g1 { background: linear-gradient(150deg, #ff4fa3, #b14dff); }
+  .g2 { background: linear-gradient(150deg, #3a86ff, #00c2c7); }
+  .g4 { background: linear-gradient(150deg, #0f4fd6, #2f7bff); }
+  .g3 { background: linear-gradient(150deg, #2ec27e, #9be15d); }
+  .g3 .btn { --c: #1a0b3d; --tc: #fff; }
+  .game .deco { position: absolute; left: -30px; bottom: -40px; font-size: 170px; opacity: .14; transform: rotate(-14deg); pointer-events: none; }
+
+  .how { margin-top: 56px; }
+  .how h2 { text-align: center; font-size: 34px; margin: 0 0 22px; }
+  .steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+  .step { text-align: center; }
+  .step .n { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; margin: 0 auto 10px; font-size: 26px; font-weight: 900; background: var(--yellow); color: #1a0b3d; box-shadow: 0 5px 0 #b8901a; }
+  .step h4 { margin: 0 0 6px; font-size: 20px; }
+  .step p { margin: 0; color: var(--ink-2); line-height: 1.7; }
+  .mode-note { margin-top: 22px; text-align: center; color: var(--ink-3); font-size: 14px; }
+  footer { text-align: center; color: var(--ink-3); margin-top: 50px; font-size: 14px; }
+  .mute { background: none; border: 0; font-size: 26px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="logo" href="./"><span class="logo-mark">α</span><span class="logo-text">ألفا جيمنج<small>ALPHA GAMING</small></span></a>
+    <div style="display:flex;gap:10px;align-items:center">
+      <a class="btn sm cyan" href="play.html">📱 انضم للعبة</a>
+      <button class="mute" id="mute" title="الصوت">🔊</button>
+    </div>
+  </header>
+
+  <section class="hero">
+    <h1 class="title-xl">العب مع <span class="grad-text">فريقك</span><br>وخلّ الحماس يبدأ! 🎉</h1>
+    <p>ألعاب أسئلة وتحديات جماعية — شاشة واحدة للعرض، وكل لاعب يدخل من جواله بمسح الكود. فريقين، ثلاثة أو أربعة… الكل في نفس الغرفة.</p>
+    <div class="actions">
+      <a class="btn big" href="host.html">🚀 أنشئ غرفة لعب</a>
+      <a class="btn big ghost" href="play.html">🔢 عندي رمز غرفة</a>
+    </div>
+  </section>
+
+  <section class="games">
+    <a class="game g4" href="live.html">
+      <div class="deco">🏆</div>
+      <div class="art">🎯</div>
+      <h3>المسابقة المباشرة</h3>
+      <p>مثل الفصل الدراسي: اختر مسابقة جاهزة أو اكتب أسئلتك، المشاركون يدخلون بالباركود، وكل واحد ينافس باسمه. ترتيب بعد كل سؤال ومنصة تتويج.</p>
+      <div class="tags"><span>فردي</span><span>أسئلتك الخاصة</span><span>ترتيب مباشر</span></div>
+      <span class="btn go sm">ابدأ ←</span>
+    </a>
+    <a class="game g1" href="host.html?game=letters">
+      <div class="deco">⬢</div>
+      <div class="art">🔤</div>
+      <h3>تحدي الحروف</h3>
+      <p>لوحة خلايا سداسية فيها حروف. اختر حرفاً، اضغط البازر من جوالك أسرع من الخصم، جاوب صح واكسب الخلية. أول فريق يوصل طرفي اللوحة يفوز!</p>
+      <div class="tags"><span>2–4 فرق</span><span>بازر بالجوال</span><span>+800 سؤال</span></div>
+      <span class="btn go sm">ابدأ ←</span>
+    </a>
+    <a class="game g2" href="host.html?game=quiz">
+      <div class="deco">؟</div>
+      <div class="art">⚡</div>
+      <h3>سباق الأسئلة</h3>
+      <p>السؤال يظهر على الشاشة والخيارات على جوال كل لاعب. كل إجابة صحيحة وسريعة ترفع نقاط فريقك. الترتيب يتغير بعد كل سؤال!</p>
+      <div class="tags"><span>2–4 فرق</span><span>اختيار من متعدد</span><span>نقاط السرعة</span></div>
+      <span class="btn go sm">ابدأ ←</span>
+    </a>
+    <a class="game g3" href="snake.html">
+      <div class="deco">🐍</div>
+      <div class="art">🐍</div>
+      <h3>الثعبان</h3>
+      <p>كُل الفواكه، اجمع النجوم الذهبية، وتجنّب الاصطدام! تحكّم بالسحب على الجوال أو بالأسهم على الكمبيوتر. حاول تكسر أعلى رقم.</p>
+      <div class="tags"><span>لاعب واحد</span><span>جوال وكمبيوتر</span><span>أعلى نتيجة</span></div>
+      <span class="btn go sm">العب ←</span>
+    </a>
+  </section>
+
+  <section class="how card">
+    <h2>كيف نلعب؟ 🤔</h2>
+    <div class="steps">
+      <div class="step"><div class="n">1</div><h4>افتح شاشة العرض</h4><p>من اللابتوب أو التلفزيون اضغط «أنشئ غرفة لعب» واختر اللعبة والفرق.</p></div>
+      <div class="step"><div class="n">2</div><h4>امسح الكود</h4><p>كل لاعب يمسح الـ QR بكاميرا جواله، أو يفتح الموقع ويكتب رمز الغرفة.</p></div>
+      <div class="step"><div class="n">3</div><h4>اختر فريقك</h4><p>اكتب اسمك واختر فريقك، وتشوف اسمك يظهر على الشاشة الكبيرة فوراً.</p></div>
+      <div class="step"><div class="n">4</div><h4>العب واستمتع!</h4><p>المضيف يبدأ اللعبة، والكل يتنافس من جواله. الفريق الأعلى نقاطاً يفوز 🏆</p></div>
+    </div>
+    <div class="mode-note" id="modeNote"></div>
+  </section>
+
+  <footer>ألفا جيمنج © 2026 — صُنع للمرح مع الأهل والأصدقاء 💜</footer>
+</div>
+<script src="js/common.js"></script>
+<script src="js/net.js"></script>
+<script>
+  AG.bgShapes();
+  const m = AG.$('#mute');
+  const paint = () => m.textContent = AG.Sfx.muted ? '🔇' : '🔊';
+  paint(); m.onclick = () => { AG.Sfx.toggle(); paint(); AG.Sfx.click(); };
+  Net.info().then(i => {
+    AG.$('#modeNote').textContent = i.mode === 'lan'
+      ? '📶 وضع الشبكة المحلية: تأكد أن جميع الجوالات متصلة بنفس شبكة الواي فاي.'
+      : '🌐 الوضع المتصل: يعمل عبر الإنترنت — يفضّل أن تكون الأجهزة على نفس الواي فاي لاتصال أسرع.';
+  });
+</script>
+</body>
+</html>
