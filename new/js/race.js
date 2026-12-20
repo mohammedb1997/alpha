@@ -1,6 +1,6 @@
 /* ألفا جيمنج — سلّم وثعبان الأسئلة (جهاز واحد، 2–6 فرق) */
 (() => {
-  const { $, $$, esc, shuffle, pick, toast, Sfx, confetti, bgShapes, TEAM_EMOJIS, QPicker, DIFFS } = AG;
+  const { $, $$, esc, shuffle, pick, toast, Sfx, confetti, bgShapes, TEAM_EMOJIS, QPicker, DIFFS, CATS } = AG;
   bgShapes(['🎲', '🪜', '🐍', '★', '؟', '🎁', '⬢', '🛡️', '✦', '🎲', '🐍', '؟']);
 
   const LADDERS = { 4: 24, 13: 46, 34: 64, 58: 79, 75: 93 };
@@ -19,7 +19,8 @@
 
   /* ---------- الإعداد ---------- */
   const saved = JSON.parse(localStorage.getItem('ag_race_setup') || 'null') || {};
-  const cfg = Object.assign({ count: 2, mode: 'mcq', time: 30, diff: 'all', finish: 'exact', penalty: 'none', specials: true }, saved);
+  const cfg = Object.assign({ count: 2, mode: 'mcq', time: 30, diff: 'all', finish: 'exact', penalty: 'none', specials: true, cat: 'all' }, saved);
+  if (cfg.cat !== 'all' && !CATS.includes(cfg.cat)) cfg.cat = 'all';
   const teamsCfg = PRESETS.map((p, i) => Object.assign({}, p, (saved.teams || [])[i] || {}));
 
   function chips(el, list, key, after) {
@@ -49,6 +50,7 @@
   chips($('#modeChips'), [['mcq', '🔘 اختيار من متعدد'], ['open', '🎤 شفهي (المقدّم يحكم)']], 'mode');
   chips($('#timeChips'), [[0, '∞ بدون مؤقت'], [20, '20 ث'], [30, '30 ث'], [60, '60 ث']], 'time');
   chips($('#diffChips'), [['all', 'منوّع'], ['e', 'سهل'], ['m', 'متوسط'], ['h', 'صعب']], 'diff');
+  chips($('#catChips'), [['all', '🌈 الكل'], ...CATS.map(c => [c, c])], 'cat');
   chips($('#finChips'), [['exact', '🎯 العدد الدقيق'], ['bounce', '↩️ ارتداد الزائد']], 'finish');
   chips($('#penChips'), [['none', '😌 بدون عقوبة'], ['back', '⬇️ رجوع 3 خانات']], 'penalty');
   chips($('#spChips'), [[true, '🎁 مفعّلة'], [false, 'بدون']], 'specials');
@@ -66,7 +68,7 @@
     boot(); Sfx.start();
   }
   function boot() {
-    picker = QPicker({ diff: G.cfg.diff });
+    picker = QPicker({ diff: G.cfg.diff, cats: G.cfg.cat && G.cfg.cat !== 'all' ? [G.cfg.cat] : [] });
     $('#v-setup').classList.add('hidden'); $('#v-win').classList.add('hidden'); $('#v-game').classList.remove('hidden');
     $('#restartBtn').classList.remove('hidden');
     buildBoard(); render(); save();
