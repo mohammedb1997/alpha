@@ -47,7 +47,7 @@
   $('#tlist').addEventListener('input', e => { if (e.target.dataset.act === 'name') teamsCfg[e.target.closest('.trow').dataset.i].name = e.target.value; });
 
   chips($('#cntChips'), [2, 3, 4, 5, 6].map(n => [n, n + ' فرق']), 'count', renderTeamsCfg);
-  chips($('#typeChips'), [['mix', '🌈 منوّع'], ['open', '❓ سؤال وجواب'], ['tf', '✅ صح أو خطأ'], ['guess', '🔢 خمّن الرقم'], ['riddle', '🧩 ألغاز'], ['fill', '✍️ أكمل']], 'qtype');
+  chips($('#typeChips'), [['mix', '🌈 منوّع'], ['open', '❓ سؤال وجواب'], ['tf', '✅ صح أو خطأ'], ['guess', '🔢 خمّن الرقم'], ['riddle', '🧩 ألغاز'], ['fill', '✍️ أكمل'], ['flag', '🏳️ أعلام الدول'], ['order', '🔀 رتّب الكلمات']], 'qtype');
   chips($('#modeChips'), [['mcq', '🔘 أزرار خيارات'], ['open', '🎤 شفهي (المقدّم يحكم)']], 'mode');
   chips($('#timeChips'), [[0, '∞ بدون مؤقت'], [20, '20 ث'], [30, '30 ث'], [60, '60 ث']], 'time');
   chips($('#diffChips'), [['all', 'منوّع'], ['e', 'سهل'], ['m', 'متوسط'], ['h', 'صعب'], ['x', 'خارق 🔥']], 'diff');
@@ -182,8 +182,8 @@
   function openQuestion() {
     const q = picker.any(); if (!q) return toast('لا توجد أسئلة متاحة', true);
     G.used.push(q.i);
-    const m = G.cfg.mode === 'mcq' ? picker.mcq(q) : null;
-    G.q = { q, m, picked: null, shown: false, done: false, ends: G.cfg.time ? Date.now() + G.cfg.time * 1000 : 0 };
+    const m = G.cfg.mode === 'mcq' && q.t !== 'order' ? picker.mcq(q) : null;
+    G.q = { q, m, seq: [], picked: null, shown: false, done: false, ends: G.cfg.time ? Date.now() + G.cfg.time * 1000 : 0 };
     G.phase = 'question'; Sfx.start(); renderQ(); startTimer();
   }
   function renderQ() {
@@ -196,7 +196,8 @@
         <span class="pill">${TYPES[q.t] && q.t !== 'open' ? TYPES[q.t] + ' • ' : ''}${esc(q.c)} • ${DIFFS[q.d] || ''} • +${PTS[q.d] || 10}</span>
       </div>
       <div class="qtext">${esc(q.q)}</div>
-      ${q.l && q.t !== 'tf' ? `<div class="qhint">الإجابة تبدأ بحرف <b>${esc(q.l)}</b></div>` : `<div class="qhint">${TYPES[q.t] || ''}</div>`}
+      ${q.img ? `<img class="qimg pop" src="${q.img}" alt="علم">` : ''}
+      ${q.t === 'flag' ? `<div class="qhint">اسم الدولة يبدأ بحرف <b>${esc(q.l)}</b></div>` : q.t === 'order' ? `<div class="qhint">🔀 رتّب الكلمات لتكوين الإجابة</div>${orderUI()}` : q.l && q.t !== 'tf' ? `<div class="qhint">الإجابة تبدأ بحرف <b>${esc(q.l)}</b></div>` : `<div class="qhint">${TYPES[q.t] || ''}</div>`}
       ${m ? `<div class="opts ${m.options.length === 2 ? 'two' : ''}">${m.options.map((o, i) => {
         let cls = ''; if (done) cls = i === m.correct ? 'right' : i === picked ? 'wrong' : 'dim';
         return `<button class="opt ${cls}" data-i="${i}" ${done ? 'disabled' : ''}>${esc(o)}</button>`; }).join('')}</div>` : ''}
@@ -204,6 +205,8 @@
       <div class="qacts">${qActions()}</div>`;
     $('#modal').classList.remove('hidden');
     box.querySelectorAll('.opt').forEach(b => b.onclick = () => pickOpt(+b.dataset.i));
+    box.querySelectorAll('[data-w]').forEach(b => b.onclick = () => pickWord(+b.dataset.w));
+    const ub = $('#undoW'); if (ub) ub.onclick = () => { G.q.seq.pop(); Sfx.click(); renderQ(); };
     box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => judge(b.dataset.j === '1'));
     const rv = $('#reveal'); if (rv) rv.onclick = reveal;
     const cl = $('#qclose'); if (cl) cl.onclick = afterQuestion;
@@ -213,8 +216,24 @@
     const { m, shown, done } = G.q;
     if (done) return `<button class="btn big ${G.q.ok ? 'lime' : 'cyan'}" id="qclose">${G.q.ok ? '🎲 إلى النرد!' : 'متابعة ←'}</button>`;
     if (m) return '';
+    if (G.q.q.t === 'order' && !shown) return G.q.seq.length ? `<button class="btn ghost" id="undoW">↩️ تراجع</button>` : '';
     if (!shown) return `<button class="btn big" id="reveal">👁️ أظهر الإجابة</button><button class="btn ok" data-j="1">✓ صح</button><button class="btn bad" data-j="0">✗ خطأ</button>`;
     return `<button class="btn big ok" data-j="1">✓ إجابة صحيحة</button><button class="btn big bad" data-j="0">✗ إجابة خاطئة</button>`;
+  }
+  function orderUI() {
+    const { q, seq, done } = G.q;
+    const line = done ? q.a.split(/\s+/) : seq.map(i => q.words[i]);
+    return `<div class="oline ${done ? (G.q.ok ? 'ok' : 'bad') : ''}">${line.length ? line.map(w => `<span>${esc(w)}</span>`).join('') : '<i>اضغطوا الكلمات بالترتيب…</i>'}</div>
+      ${done ? '' : `<div class="owords">${q.words.map((w, i) => `<button class="oword" data-w="${i}" ${seq.includes(i) ? 'disabled' : ''}>${esc(w)}</button>`).join('')}</div>`}`;
+  }
+  function pickWord(i) {
+    const Q = G.q; if (!Q || Q.done || Q.seq.includes(i)) return;
+    Q.seq.push(i); Sfx.click();
+    if (Q.seq.length === Q.q.words.length) {
+      const got = Q.seq.map(k => Q.q.words[k]).join(' '), want = Q.q.a.split(/\s+/).join(' ');
+      return judge(got === want);
+    }
+    renderQ();
   }
   function reveal() { if (G.q && !G.q.done) { G.q.shown = true; Sfx.click(); renderQ(); } }
   function pickOpt(i) { if (!G.q || G.q.done) return; G.q.picked = i; judge(i === G.q.m.correct); }

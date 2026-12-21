@@ -101,6 +101,8 @@
   .q-timer span { position: relative; }
   .q-card { text-align: center; padding: 34px 26px; }
   .q-card .qtext { font-size: clamp(28px, 3.4vw, 46px); }
+  .q-card:has(.q-img) { padding: 18px 26px; } .q-card:has(.q-img) .qtext { margin: 0 0 8px; }
+  .q-img { display: block; height: clamp(90px, 18vh, 170px); margin: 0 auto; border-radius: 12px; box-shadow: 0 0 0 4px #fff, 0 8px 0 rgba(0,0,0,.3); }
   .opts { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 20px; }
   .opt { position: relative; overflow: hidden; display: flex; align-items: center; gap: 14px; padding: 22px 22px; border-radius: 20px; font-size: clamp(22px, 2.4vw, 32px); font-weight: 900; box-shadow: 0 7px 0 rgba(0, 0, 0, .3); transition: opacity .3s, transform .3s; }
   .opt .shape { font-size: 34px; width: 50px; text-align: center; }
@@ -163,6 +165,7 @@
         <div id="optsQuiz">
           <div class="opt-row"><label>عدد الأسئلة</label><div class="chips" data-opt="count"></div></div>
           <div class="opt-row"><label>وقت كل سؤال</label><div class="chips" data-opt="qTime"></div></div>
+          <div class="opt-row"><label>نوع الأسئلة</label><div class="chips" data-opt="qtype"></div></div>
         </div>
         <div class="opt-row"><label>الصعوبة</label><div class="chips" data-opt="diff"></div></div>
         <div class="opt-row"><label>التصنيفات <span class="muted">(بدون اختيار = الكل)</span></label><div class="chips" id="catChips"></div></div>
@@ -235,6 +238,7 @@
 <script src="vendor/qrcode.js"></script>
 <script src="vendor/peerjs.min.js"></script>
 <script src="js/qbank.js"></script>
+<script src="js/flags.js"></script>
 <script src="js/common.js"></script>
 <script src="js/net.js"></script>
 <script src="js/host.js"></script>
