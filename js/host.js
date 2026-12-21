@@ -8,13 +8,14 @@
     ansTime: [[10, '10 ث'], [15, '15 ث'], [20, '20 ث'], [30, '30 ث']],
     count: [[5, '5'], [10, '10'], [15, '15'], [20, '20']],
     qTime: [[10, '10 ث'], [20, '20 ث'], [30, '30 ث']],
+    qtype: [['mix', '🌈 منوّع'], ['open', '❓ سؤال وجواب'], ['tf', '✅ صح أو خطأ'], ['guess', '🔢 خمّن الرقم'], ['riddle', '🧩 ألغاز'], ['flag', '🏳️ أعلام الدول']],
     diff: [['all', 'الكل'], ['e', 'سهل'], ['m', 'متوسط'], ['h', 'صعب'], ['x', 'خارق 🔥']]
   };
   const saved = JSON.parse(localStorage.getItem('ag_host') || 'null');
   const S = {
     game: new URLSearchParams(location.search).get('game') || (saved && saved.game) || 'letters',
     teams: (saved && saved.teams) || TEAM_PRESETS.slice(0, 2).map(t => ({ ...t })),
-    set: Object.assign({ size: 5, ansTime: 15, count: 10, qTime: 20, diff: 'all', cats: [] }, saved && saved.set),
+    set: Object.assign({ size: 5, ansTime: 15, count: 10, qTime: 20, qtype: 'mix', diff: 'all', cats: [] }, saved && saved.set),
     code: null, net: null, phase: 'setup',
     players: new Map(), // pid -> {pid,name,team,avatar,online}
     hex: null, quiz: null, picker: null, round: 1
@@ -186,7 +187,8 @@
 
   /* ====================== اللعبة ====================== */
   function startGame() {
-    S.picker = QPicker({ diff: S.set.diff, cats: S.set.cats });
+    const qt = S.set.qtype || 'mix';
+    S.picker = QPicker({ diff: S.set.diff, cats: S.set.cats, types: S.game === 'letters' ? null : qt === 'mix' ? ['open', 'riddle', 'fill', 'guess', 'tf', 'flag'] : qt === 'open' ? ['open', 'fill'] : [qt] });
     S.teams.forEach(t => t.score = 0);
     S.final = null;
     if (S.game === 'letters') startLetters(); else startQuiz();
@@ -401,7 +403,7 @@
         ${rev ? '<span class="pill" style="font-size:18px">✨ الإجابة الصحيحة</span>' : `<div class="q-timer" id="qTimer"><span>${Math.ceil((z.ends - Date.now()) / 1000)}</span></div>`}
         <span class="pill" style="font-size:18px">${esc(z.q.c)} • ${DIFFS[z.q.d] || ''}</span>
       </div>
-      <div class="card q-card"><div class="qtext">${esc(z.q.q)}</div></div>
+      <div class="card q-card"><div class="qtext">${esc(z.q.q)}</div>${z.q.img ? `<img class="q-img" src="${z.q.img}" alt="علم">` : ''}</div>
       <div class="opts">${z.options.map((o, i) => `<div class="opt o${i} ${rev ? (i === z.correct ? 'right' : 'dim') : ''}">
         ${rev ? `<div class="bar" style="width:${nAns ? counts[i] / nAns * 100 : 0}%"></div>` : ''}
         <span class="shape">${SHAPES[i]}</span><span>${esc(o)}</span>${rev ? `<span class="num">${counts[i]}</span>` : ''}</div>`).join('')}</div>

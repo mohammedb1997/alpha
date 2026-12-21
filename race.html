@@ -94,6 +94,13 @@
     background: radial-gradient(closest-side, #1f0d55 78%, transparent 80% 100%), conic-gradient(var(--yellow) calc(var(--p) * 1%), rgba(255,255,255,.12) 0); }
   .ring.low { background: radial-gradient(closest-side, #1f0d55 78%, transparent 80% 100%), conic-gradient(var(--bad) calc(var(--p) * 1%), rgba(255,255,255,.12) 0); animation: pulse .5s infinite; }
 
+  .qimg { display: block; height: clamp(120px, 26vh, 240px); margin: 6px auto 10px; border-radius: 12px; box-shadow: 0 8px 0 rgba(0,0,0,.3), 0 0 0 4px #fff; }
+  .oline { min-height: 64px; margin: 18px auto 0; padding: 10px; border-radius: 18px; border: 3px dashed var(--line); display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; align-items: center; }
+  .oline span { background: #fff; color: #1a0b3d; padding: 8px 16px; border-radius: 12px; font-weight: 900; font-size: clamp(20px, 2.2vw, 30px); }
+  .oline i { color: var(--ink-3); } .oline.ok { border-color: var(--ok); background: rgba(46,229,157,.12); } .oline.bad { border-color: var(--bad); }
+  .owords { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 16px; }
+  .oword { border: 0; border-radius: 14px; padding: 12px 20px; font-size: clamp(20px, 2.2vw, 30px); font-weight: 900; color: #1a0b3d; background: var(--yellow); cursor: pointer; box-shadow: 0 5px 0 #b8901a; }
+  .oword:disabled { opacity: .25; cursor: default; }
   /* الفوز */
   .win { text-align: center; padding: 30px 10px; }
   .podium { display: flex; justify-content: center; align-items: flex-end; gap: 14px; margin: 26px 0; }
@@ -167,6 +174,7 @@
 
 <script src="js/common.js"></script>
 <script src="js/qbank.js"></script>
+<script src="js/flags.js"></script>
 <script src="js/race.js"></script>
 </body>
 </html>
