@@ -9,6 +9,7 @@
   .\tools\phone.ps1 lab status           أي أمر lab على الجوال عبر SSH
   .\tools\phone.ps1 ssh                  جلسة طرفية على الجوال
   .\tools\phone.ps1 apps                 يتأكد أن التطبيقات في ~\.alpha-lab\disabled-apps.txt معطّلة ومتوقفة
+  .\tools\phone.ps1 boot                 بعد إعادة تشغيل الجوال: افتح القفل مرة (scrcpy) ثم هذا الأمر يشغّل كل شيء
 #>
 param([Parameter(Position = 0)][string]$Action = 'status', [Parameter(Position = 1, ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = 'Stop'
@@ -76,6 +77,17 @@ switch ($Action) {
   'lab'     { Invoke-Lab ("lab " + ($Rest -join ' ')) }
   'ssh'     { Open-Forward; ssh @SshOpts 127.0.0.1 }
   'status'  { Invoke-Lab 'lab status' }
+  'boot'    { # Termux:Boot يحظره Play Protect، ومع قفل الشاشة لا يُقلع Termux قبل فتح القفل أصلاً،
+              # فنشغّل Termux عبر adb و .bashrc يشغّل lab autostart (ssh + prod + staging)
+              if (-not ((& $Adb shell dumpsys user) -match 'RUNNING_UNLOCKED')) {
+                throw 'الجوال لم يُفتح قفله منذ التشغيل: افتح القفل مرة عبر scrcpy ثم أعد الأمر' }
+              Invoke-Adb shell am start -n com.termux/.app.TermuxActivity | Out-Null
+              Open-Forward; $ProgressPreference = 'SilentlyContinue'; $ok = $false
+              foreach ($i in 1..30) {
+                try { Invoke-WebRequest http://127.0.0.1:8080/api/info -UseBasicParsing -TimeoutSec 3 | Out-Null; $ok = $true; break }
+                catch { Start-Sleep 2 } }
+              if (-not $ok) { throw 'لم يستجب السيرفر خلال دقيقة — جرّب: .\tools\phone.ps1 lab start' }
+              Invoke-Lab 'lab status' }
   'apps'    { $list = "$env:USERPROFILE\.alpha-lab\disabled-apps.txt"
               if (-not (Test-Path $list)) { throw "لا توجد قائمة: $list" }
               $pkgs = Get-Content $list -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
