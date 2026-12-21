@@ -58,5 +58,28 @@ vendor/, fonts/ مكتبات وخط Cairo محلياً (لا يحتاج إنتر
 - تم اختبار الوضعين آلياً: الشبكة المحلية (server.js) والإنترنت (PeerJS).
 - (متقدم) لاستخدام خادم PeerJS خاص بدل الخادم العام: أضف `?peer=host:port` لرابط صفحة المضيف.
 
+## منصة التجارب على جوال أندرويد (ألفا لاب)
+جوال بـ Termux يصير سيرفر دائم على الواي فاي، بلا كمبيوتر:
+
+| البيئة | الموقع | PocketBase (الأسئلة + لوحة الإدارة `/_/`) |
+|---|---|---|
+| **prod** | `:8080` | `:8090` |
+| **staging** (للتجارب، بيانات منفصلة) | `:8081` | `:8091` |
+
+- الموقع يقرأ الأسئلة من مجموعة `questions` في PocketBase (يُعدَّل من اللوحة ويظهر خلال دقيقة)، ويرجع للملف الثابت إذا توقف PocketBase. القراءة عامة، والتعديل للمشرف فقط.
+- كلمات مرور لوحة الإدارة على الجوال في `~/alpha-lab/secrets/`.
+
+من الكمبيوتر (USB + ADB):
+```powershell
+.\tools\phone.ps1 push              # أول تثبيت: يرفع الحزمة، ثم في Termux:  bash ~/storage/shared/alpha-lab/phone/setup.sh
+.\tools\phone.ps1 deploy staging    # جرّب نسختك الحالية على staging
+.\tools\phone.ps1 promote           # انقل staging إلى prod
+.\tools\phone.ps1 lab status        # أي أمر lab (start/stop/restart/logs/reset-staging)
+.\tools\phone.ps1 ssh               # طرفية على الجوال
+.\tools\phone.ps1 apps              # يتأكد أن تطبيقات ~\.alpha-lab\disabled-apps.txt ما زالت معطّلة ويعيد تعطيل ما عاد
+.\tools\phone.ps1 boot              # بعد إعادة تشغيل الجوال: افتح القفل مرة عبر scrcpy ثم شغّل هذا (يشغّل ssh والسيرفرات)
+```
+الملفات: `phone/setup.sh` (التثبيت)، `phone/lab.sh` (التحكم)، `phone/pb_migrations/` (مجموعة الأسئلة واستيرادها)، `tools/export_qbank_json.js`.
+
 ## النشر على GitHub Pages
 ارفع محتويات المجلد إلى مستودع عام، ثم Settings ← Pages ← Branch: main ← /(root). ملف `.nojekyll` موجود مسبقاً.
