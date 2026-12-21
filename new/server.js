@@ -10,6 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const zlib = require('zlib');
+const { promisify } = require('util');
+const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const ROOT = __dirname;
@@ -29,13 +32,105 @@ function lanAddresses() {
   return out;
 }
 
+/* ---------------- بنك الأسئلة من PocketBase (اختياري) ----------------
+ * عند ضبط PB_URL (مثل http://127.0.0.1:8090) يُولَّد js/qbank.js من مجموعة questions،
+ * فأي تعديل في لوحة PocketBase يظهر في الألعاب بعد تحديث الصفحة (تخزين مؤقت PB_TTL ثانية).
+ * إذا تعطّل PocketBase يُقدَّم الملف الثابت js/qbank.js كما هو.
+ */
+const PB_URL = (process.env.PB_URL || '').replace(/\/+$/, '');
+const PB_TTL = (parseInt(process.env.PB_TTL, 10) || 60) * 1000;
+let pbCache = { at: 0, entry: null, count: 0, pending: null };
+
+/* ---------------- تجهيز الردود: ETag + ضغط يُحسب مرة واحدة لكل محتوى ----------------
+ * الضغط يتم في خيوط zlib الخلفية فلا يُعطّل WebSocket أثناء اللعب.
+ */
+const COMPRESSIBLE = /^(text\/|application\/(json|manifest)|image\/svg)/;
+async function prepare(data, type) {
+  const e = { data, type, etag: 'W/"' + crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20) + '"' };
+  if (data.length > 1024 && COMPRESSIBLE.test(type)) {
+    [e.br, e.gz] = await Promise.all([
+      brotli(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length } }),
+      gzip(data, { level: 9 })
+    ]);
+  }
+  return e;
+}
+function send(req, res, e) {
+  const h = { 'Content-Type': e.type, 'Cache-Control': 'no-cache', ETag: e.etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === e.etag) { res.writeHead(304, h); res.end(); return; }
+  const ae = req.headers['accept-encoding'] || '';
+  let body = e.data;
+  if (e.br && /\bbr\b/.test(ae)) { body = e.br; h['Content-Encoding'] = 'br'; }
+  else if (e.gz && /\bgzip\b/.test(ae)) { body = e.gz; h['Content-Encoding'] = 'gzip'; }
+  h['Content-Length'] = body.length;
+  res.writeHead(200, h);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+/* ملفات الموقع في الذاكرة؛ تُعاد قراءتها فقط إذا تغيّر وقت التعديل أو الحجم */
+const fileCache = new Map();
+async function fileEntry(file) {
+  const st = await fs.promises.stat(file);
+  if (!st.isFile()) throw new Error('not a file');
+  const c = fileCache.get(file);
+  if (c && c.mtime === st.mtimeMs && c.size === st.size) return c.entry;
+  const entry = fs.promises.readFile(file).then(d => prepare(d, MIME[path.extname(file)] || 'application/octet-stream'));
+  fileCache.set(file, { mtime: st.mtimeMs, size: st.size, entry });
+  entry.catch(() => fileCache.delete(file));
+  return entry;
+}
+
+async function pbFetchAll() {
+  const rows = [];
+  for (let page = 1; ; page++) {
+    const u = `${PB_URL}/api/collections/questions/records?page=${page}&perPage=1000&skipTotal=1&sort=created,id` +
+      `&filter=${encodeURIComponent('active=true')}&fields=letter,question,answer,category,difficulty,type`;
+    const r = await fetch(u, { signal: AbortSignal.timeout(15000) });
+    if (!r.ok) throw new Error('PocketBase ' + r.status);
+    const j = await r.json();
+    for (const x of j.items) rows.push([x.letter, x.question, x.answer, x.category, x.difficulty, x.type]);
+    if (j.items.length < 1000) break;
+  }
+  if (!rows.length) throw new Error('PocketBase: لا توجد أسئلة');
+  return rows;
+}
+
+/* يُرجع النسخة المخزّنة فوراً، ويحدّثها في الخلفية إذا انتهت صلاحيتها (لا ينتظر الزائر PocketBase) */
+function pbQbank() {
+  const fresh = pbCache.entry && Date.now() - pbCache.at < PB_TTL;
+  if (!fresh && !pbCache.pending) {
+    pbCache.pending = pbFetchAll().then(async rows => {
+      const body = Buffer.from(`/* بنك أسئلة ألفا جيمنج — ${rows.length} سؤالاً (من PocketBase) */\nwindow.QBANK=[\n` +
+        rows.map(r => JSON.stringify(r)).join(',\n') + '\n];\n');
+      // لا نعيد الضغط إذا لم يتغيّر شيء
+      const entry = pbCache.entry && pbCache.entry.data.equals(body) ? pbCache.entry : await prepare(body, MIME['.js']);
+      pbCache = { at: Date.now(), entry, count: rows.length, pending: null };
+      return entry;
+    }).catch(e => {
+      console.warn('⚠ PocketBase غير متاح، استخدام الملف الثابت:', e.message);
+      pbCache.pending = null;
+      pbCache.at = Date.now() - PB_TTL + 10000; // إعادة المحاولة بعد 10 ث بدل كل طلب
+      return pbCache.entry; // آخر نسخة ناجحة إن وُجدت، وإلا null ← الملف الثابت
+    });
+  }
+  return pbCache.entry ? Promise.resolve(pbCache.entry) : pbCache.pending;
+}
+
 /* ---------------- HTTP ---------------- */
-const server = http.createServer((req, res) => {
+const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://x');
   if (url.pathname === '/api/info') {
     res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-    res.end(JSON.stringify({ server: 'alpha-gaming', port: PORT, lan: lanAddresses().map(ip => `http://${ip}:${PORT}`) }));
+    res.end(JSON.stringify({
+      server: 'alpha-gaming', port: PORT, env: process.env.ALPHA_ENV || 'production',
+      lan: lanAddresses().map(ip => `http://${ip}:${PORT}`),
+      pb: PB_URL ? { url: PB_URL, questions: pbCache.count } : null
+    }));
     return;
+  }
+  if (PB_URL && url.pathname === '/js/qbank.js') {
+    const entry = await pbQbank();
+    if (entry) { send(req, res, entry); return; }
   }
   let p = decodeURIComponent(url.pathname);
   if (p.endsWith('/')) p += 'index.html';
@@ -43,11 +138,8 @@ const server = http.createServer((req, res) => {
   if (!file.startsWith(ROOT) || path.basename(file).startsWith('.') || file.endsWith('server.js')) {
     res.writeHead(403); res.end('Forbidden'); return;
   }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('غير موجود'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(data);
-  });
+  try { send(req, res, await fileEntry(file)); }
+  catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('غير موجود'); }
 });
 
 /* ---------------- WebSocket (RFC 6455, نصوص فقط) ---------------- */
@@ -173,5 +265,12 @@ server.listen(PORT, '0.0.0.0', () => {
   console.log('  افتح على شاشة العرض (لابتوب / تلفزيون):');
   console.log(`     http://localhost:${PORT}`);
   lan.forEach(ip => console.log(`     http://${ip}:${PORT}   ← الجوالات على نفس الواي فاي`));
+  if (PB_URL) {
+    console.log(`\n  بنك الأسئلة من PocketBase: ${PB_URL}`);
+    // PocketBase قد يُقلع بالتزامن معنا: نعيد المحاولة حتى ~30 ث قبل الاكتفاء بالملف الثابت
+    const warm = n => pbQbank().then(e => e ? console.log(`  ✓ ${pbCache.count} سؤالاً`)
+      : n > 0 ? setTimeout(() => warm(n - 1), 3000) : console.log('  ⚠ PocketBase غير متاح — الملف الثابت'));
+    warm(10);
+  }
   console.log('\n  للإيقاف: Ctrl + C\n');
 });
