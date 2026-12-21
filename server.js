@@ -10,6 +10,9 @@ const fs = require('fs');
 const path = require('path');
 const os = require('os');
 const crypto = require('crypto');
+const zlib = require('zlib');
+const { promisify } = require('util');
+const brotli = promisify(zlib.brotliCompress), gzip = promisify(zlib.gzip);
 
 const PORT = parseInt(process.env.PORT, 10) || 8080;
 const ROOT = __dirname;
@@ -36,7 +39,46 @@ function lanAddresses() {
  */
 const PB_URL = (process.env.PB_URL || '').replace(/\/+$/, '');
 const PB_TTL = (parseInt(process.env.PB_TTL, 10) || 60) * 1000;
-let pbCache = { at: 0, body: null, count: 0, pending: null };
+let pbCache = { at: 0, entry: null, count: 0, pending: null };
+
+/* ---------------- تجهيز الردود: ETag + ضغط يُحسب مرة واحدة لكل محتوى ----------------
+ * الضغط يتم في خيوط zlib الخلفية فلا يُعطّل WebSocket أثناء اللعب.
+ */
+const COMPRESSIBLE = /^(text\/|application\/(json|manifest)|image\/svg)/;
+async function prepare(data, type) {
+  const e = { data, type, etag: 'W/"' + crypto.createHash('sha1').update(data).digest('base64url').slice(0, 20) + '"' };
+  if (data.length > 1024 && COMPRESSIBLE.test(type)) {
+    [e.br, e.gz] = await Promise.all([
+      brotli(data, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9, [zlib.constants.BROTLI_PARAM_SIZE_HINT]: data.length } }),
+      gzip(data, { level: 9 })
+    ]);
+  }
+  return e;
+}
+function send(req, res, e) {
+  const h = { 'Content-Type': e.type, 'Cache-Control': 'no-cache', ETag: e.etag, Vary: 'Accept-Encoding' };
+  if (req.headers['if-none-match'] === e.etag) { res.writeHead(304, h); res.end(); return; }
+  const ae = req.headers['accept-encoding'] || '';
+  let body = e.data;
+  if (e.br && /\bbr\b/.test(ae)) { body = e.br; h['Content-Encoding'] = 'br'; }
+  else if (e.gz && /\bgzip\b/.test(ae)) { body = e.gz; h['Content-Encoding'] = 'gzip'; }
+  h['Content-Length'] = body.length;
+  res.writeHead(200, h);
+  res.end(req.method === 'HEAD' ? undefined : body);
+}
+
+/* ملفات الموقع في الذاكرة؛ تُعاد قراءتها فقط إذا تغيّر وقت التعديل أو الحجم */
+const fileCache = new Map();
+async function fileEntry(file) {
+  const st = await fs.promises.stat(file);
+  if (!st.isFile()) throw new Error('not a file');
+  const c = fileCache.get(file);
+  if (c && c.mtime === st.mtimeMs && c.size === st.size) return c.entry;
+  const entry = fs.promises.readFile(file).then(d => prepare(d, MIME[path.extname(file)] || 'application/octet-stream'));
+  fileCache.set(file, { mtime: st.mtimeMs, size: st.size, entry });
+  entry.catch(() => fileCache.delete(file));
+  return entry;
+}
 
 async function pbFetchAll() {
   const rows = [];
@@ -53,21 +95,25 @@ async function pbFetchAll() {
   return rows;
 }
 
+/* يُرجع النسخة المخزّنة فوراً، ويحدّثها في الخلفية إذا انتهت صلاحيتها (لا ينتظر الزائر PocketBase) */
 function pbQbank() {
-  if (pbCache.body && Date.now() - pbCache.at < PB_TTL) return Promise.resolve(pbCache.body);
-  if (!pbCache.pending) {
-    pbCache.pending = pbFetchAll().then(rows => {
-      const body = `/* بنك أسئلة ألفا جيمنج — ${rows.length} سؤالاً (من PocketBase) */\nwindow.QBANK=[\n` +
-        rows.map(r => JSON.stringify(r)).join(',\n') + '\n];\n';
-      pbCache = { at: Date.now(), body, count: rows.length, pending: null };
-      return body;
+  const fresh = pbCache.entry && Date.now() - pbCache.at < PB_TTL;
+  if (!fresh && !pbCache.pending) {
+    pbCache.pending = pbFetchAll().then(async rows => {
+      const body = Buffer.from(`/* بنك أسئلة ألفا جيمنج — ${rows.length} سؤالاً (من PocketBase) */\nwindow.QBANK=[\n` +
+        rows.map(r => JSON.stringify(r)).join(',\n') + '\n];\n');
+      // لا نعيد الضغط إذا لم يتغيّر شيء
+      const entry = pbCache.entry && pbCache.entry.data.equals(body) ? pbCache.entry : await prepare(body, MIME['.js']);
+      pbCache = { at: Date.now(), entry, count: rows.length, pending: null };
+      return entry;
     }).catch(e => {
       console.warn('⚠ PocketBase غير متاح، استخدام الملف الثابت:', e.message);
       pbCache.pending = null;
-      return pbCache.body; // آخر نسخة ناجحة إن وُجدت، وإلا null ← الملف الثابت
+      pbCache.at = Date.now() - PB_TTL + 10000; // إعادة المحاولة بعد 10 ث بدل كل طلب
+      return pbCache.entry; // آخر نسخة ناجحة إن وُجدت، وإلا null ← الملف الثابت
     });
   }
-  return pbCache.pending;
+  return pbCache.entry ? Promise.resolve(pbCache.entry) : pbCache.pending;
 }
 
 /* ---------------- HTTP ---------------- */
@@ -83,12 +129,8 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (PB_URL && url.pathname === '/js/qbank.js') {
-    const body = await pbQbank();
-    if (body) {
-      res.writeHead(200, { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-cache' });
-      res.end(body);
-      return;
-    }
+    const entry = await pbQbank();
+    if (entry) { send(req, res, entry); return; }
   }
   let p = decodeURIComponent(url.pathname);
   if (p.endsWith('/')) p += 'index.html';
@@ -96,11 +138,8 @@ const server = http.createServer(async (req, res) => {
   if (!file.startsWith(ROOT) || path.basename(file).startsWith('.') || file.endsWith('server.js')) {
     res.writeHead(403); res.end('Forbidden'); return;
   }
-  fs.readFile(file, (err, data) => {
-    if (err) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('غير موجود'); return; }
-    res.writeHead(200, { 'Content-Type': MIME[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
-    res.end(data);
-  });
+  try { send(req, res, await fileEntry(file)); }
+  catch (e) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); res.end('غير موجود'); }
 });
 
 /* ---------------- WebSocket (RFC 6455, نصوص فقط) ---------------- */
@@ -228,7 +267,10 @@ server.listen(PORT, '0.0.0.0', () => {
   lan.forEach(ip => console.log(`     http://${ip}:${PORT}   ← الجوالات على نفس الواي فاي`));
   if (PB_URL) {
     console.log(`\n  بنك الأسئلة من PocketBase: ${PB_URL}`);
-    pbQbank().then(b => console.log(b ? `  ✓ ${pbCache.count} سؤالاً` : '  ⚠ PocketBase غير متاح — الملف الثابت'));
+    // PocketBase قد يُقلع بالتزامن معنا: نعيد المحاولة حتى ~30 ث قبل الاكتفاء بالملف الثابت
+    const warm = n => pbQbank().then(e => e ? console.log(`  ✓ ${pbCache.count} سؤالاً`)
+      : n > 0 ? setTimeout(() => warm(n - 1), 3000) : console.log('  ⚠ PocketBase غير متاح — الملف الثابت'));
+    warm(10);
   }
   console.log('\n  للإيقاف: Ctrl + C\n');
 });
