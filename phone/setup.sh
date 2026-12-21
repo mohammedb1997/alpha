@@ -60,7 +60,7 @@ done
 # تشغيل تلقائي عند فتح Termux (وعند الإقلاع إن ثُبّت Termux:Boot)
 grep -q 'lab autostart' "$HOME/.bashrc" 2>/dev/null || echo 'lab autostart >/dev/null 2>&1 &' >> "$HOME/.bashrc"
 mkdir -p "$HOME/.termux/boot"
-printf '#!/data/data/com.termux/files/usr/bin/sh\ntermux-wake-lock\nlab start\n' > "$HOME/.termux/boot/alpha-lab"
+printf '#!/data/data/com.termux/files/usr/bin/sh\n# Termux:Boot — يشغّل ssh والسيرفرات بعد إعادة تشغيل الجوال\nexec lab autostart\n' > "$HOME/.termux/boot/alpha-lab"
 chmod +x "$HOME/.termux/boot/alpha-lab"
 
 lab start
