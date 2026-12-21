@@ -69,7 +69,7 @@ Assert-Device
 switch ($Action) {
   'push'    { Push-Bundle $Remote }
   'deploy'  { $env_ = $Rest[0]; if ($env_ -notin 'prod', 'staging') { throw 'deploy prod|staging' }
-              Push-Bundle "$Remote/incoming/$env_"; Invoke-Lab "lab deploy $env_ && lab restart $env_" }
+              Push-Bundle "$Remote/incoming/$env_"; Invoke-Lab "install -m 755 ~/storage/shared/alpha-lab/incoming/$env_/phone/lab.sh `$PREFIX/bin/lab && lab deploy $env_ && lab restart $env_" }
   'promote' { Invoke-Lab 'lab promote' }
   'forward' { Open-Forward; $Ports | ForEach-Object { "http://localhost:$_" } }
   'lab'     { Invoke-Lab ("lab " + ($Rest -join ' ')) }

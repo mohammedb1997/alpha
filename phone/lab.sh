@@ -35,8 +35,16 @@ start_one() {
     env PORT="${SITE_PORT[$env]}" PB_URL="http://127.0.0.1:${PB_PORT[$env]}" ALPHA_ENV="$env" node server.js
 }
 stop_one() {
-  local env=$1 s
-  for s in site pb; do alive "$env" "$s" && kill "$(cat "$(pidf "$env" "$s")")" 2>/dev/null; rm -f "$(pidf "$env" "$s")"; done
+  local env=$1 s pid n
+  for s in site pb; do
+    if alive "$env" "$s"; then
+      pid=$(cat "$(pidf "$env" "$s")"); kill "$pid" 2>/dev/null
+      # ننتظر الخروج الفعلي (حتى 10 ث) كي لا يتسابق التشغيل التالي على المنفذ أو قاعدة البيانات
+      for n in $(seq 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
+      kill -0 "$pid" 2>/dev/null && kill -9 "$pid" 2>/dev/null
+    fi
+    rm -f "$(pidf "$env" "$s")"
+  done
 }
 
 deploy() {
@@ -60,9 +68,11 @@ case "${1:-status}" in
   promote) rsync -a --delete "$LAB/staging/site/" "$LAB/prod/site/"
            rsync -a "$LAB/staging/pb/pb_migrations/" "$LAB/prod/pb/pb_migrations/"
            stop_one prod; start_one prod; echo "✓ رُقّي staging إلى prod" ;;
-  reset-staging) stop_one staging; rm -rf "$LAB/staging/pb/pb_data"
-           ( cd "$LAB/prod/pb" && "$PB" migrate up --dir pb_data --migrationsDir pb_migrations >/dev/null )
-           cp -r "$LAB/prod/pb/pb_data" "$LAB/staging/pb/pb_data"; start_one staging; echo "✓ staging = نسخة من prod" ;;
+  reset-staging) # نوقف prod لحظياً كي تُنسخ قاعدة SQLite (مع ملفات WAL) في حالة متّسقة
+           prod_up=0; alive prod pb && prod_up=1
+           stop_one staging; [ "$prod_up" = 1 ] && stop_one prod
+           rm -rf "$LAB/staging/pb/pb_data"; cp -r "$LAB/prod/pb/pb_data" "$LAB/staging/pb/pb_data"
+           [ "$prod_up" = 1 ] && start_one prod; start_one staging; echo "✓ staging = نسخة من prod" ;;
   logs)    tail -n 60 -f "$LAB/logs/${2:-prod}-${3:-site}.log" ;;
   status)
     ip="$(ip_wlan)"
