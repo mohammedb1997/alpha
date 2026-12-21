@@ -8,6 +8,7 @@
   .\tools\phone.ps1 forward              يفتح المنافذ على الكمبيوتر (localhost:8080/8081/8090/8091/8022)
   .\tools\phone.ps1 lab status           أي أمر lab على الجوال عبر SSH
   .\tools\phone.ps1 ssh                  جلسة طرفية على الجوال
+  .\tools\phone.ps1 apps                 يتأكد أن التطبيقات في ~\.alpha-lab\disabled-apps.txt معطّلة ومتوقفة
 #>
 param([Parameter(Position = 0)][string]$Action = 'status', [Parameter(Position = 1, ValueFromRemainingArguments)][string[]]$Rest)
 $ErrorActionPreference = 'Stop'
@@ -75,5 +76,21 @@ switch ($Action) {
   'lab'     { Invoke-Lab ("lab " + ($Rest -join ' ')) }
   'ssh'     { Open-Forward; ssh @SshOpts 127.0.0.1 }
   'status'  { Invoke-Lab 'lab status' }
+  'apps'    { $list = "$env:USERPROFILE\.alpha-lab\disabled-apps.txt"
+              if (-not (Test-Path $list)) { throw "لا توجد قائمة: $list" }
+              $pkgs = Get-Content $list -Encoding UTF8 | ForEach-Object { $_.Trim() } | Where-Object { $_ -and -not $_.StartsWith('#') }
+              $disabled = (& $Adb shell pm list packages -d) -replace '^package:', ''
+              $running = & $Adb shell ps -A -o NAME
+              $fixed = 0
+              foreach ($p in $pkgs) {
+                if ($disabled -notcontains $p) {
+                  & $Adb shell pm disable-user --user 0 $p | Out-Null; & $Adb shell am force-stop $p
+                  Write-Host "↺ عاد للعمل فأُعيد تعطيله: $p" -ForegroundColor Yellow; $fixed++
+                } elseif ($running -contains $p) {
+                  & $Adb shell am force-stop $p
+                  Write-Host "■ معطّل لكن عمليته باقية (أُوقفت إن أمكن): $p"
+                }
+              }
+              Write-Host "✓ $($pkgs.Count) تطبيقاً في القائمة، أُعيد تعطيل $fixed" }
   default   { Get-Content $PSCommandPath -TotalCount 12 }
 }

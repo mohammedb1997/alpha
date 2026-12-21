@@ -71,6 +71,7 @@ vendor/, fonts/ مكتبات وخط Cairo محلياً (لا يحتاج إنتر
 .\tools\phone.ps1 promote           # انقل staging إلى prod
 .\tools\phone.ps1 lab status        # أي أمر lab (start/stop/restart/logs/reset-staging)
 .\tools\phone.ps1 ssh               # طرفية على الجوال
+.\tools\phone.ps1 apps              # يتأكد أن تطبيقات ~\.alpha-lab\disabled-apps.txt ما زالت معطّلة ويعيد تعطيل ما عاد
 ```
 الملفات: `phone/setup.sh` (التثبيت)، `phone/lab.sh` (التحكم)، `phone/pb_migrations/` (مجموعة الأسئلة واستيرادها)، `tools/export_qbank_json.js`.
 
